@@ -7,43 +7,46 @@
       "source": "Разработка_игровых_приложений_2027/Практическая работа №1. Первая игровая сцена и движение игрока.md",
       "sourceSha256": "d66de4daaeca310c3927c3038f7f607930adea76a936f9fdb6b08a78212887fc",
       "target": "src/content/lessons/neon-arena/lab-01.md",
-      "sha256": "7500f2c4cad8cdeca2450d302be0de9d39306ec9a865589b4fd9c74f3adf5e08",
+      "sha256": "05ea79ef39ec0c4bedcc617bc063e06f8d5dc94202527f3b2079b3d4e4b871ff",
       "number": 1,
       "slug": "neon-arena/lab-01",
       "removedComments": 9,
       "codeBlocks": 180,
       "images": 19,
-      "tables": 2
+      "tables": 2,
+      "importSha256": "7500f2c4cad8cdeca2450d302be0de9d39306ec9a865589b4fd9c74f3adf5e08"
     },
     {
       "source": "Разработка_игровых_приложений_2027/Практическая работа №2. Стрельба и снаряды.md",
       "sourceSha256": "0dea262adc1690cccb0cbd2627b6ad77c1a79368ccd39572901369ae51df588b",
       "target": "src/content/lessons/neon-arena/lab-02.md",
-      "sha256": "d20234a0ad9f79bc20349fdaea5999de4cb77c0a1df62ab0bbf8caab20f98279",
+      "sha256": "8387fc8f6fe37de976ecf7110cab51d59c5bba63760fed658a9a6747dcbf3cd5",
       "number": 2,
       "slug": "neon-arena/lab-02",
       "removedComments": 11,
       "codeBlocks": 206,
       "images": 15,
-      "tables": 0
+      "tables": 0,
+      "importSha256": "d20234a0ad9f79bc20349fdaea5999de4cb77c0a1df62ab0bbf8caab20f98279"
     },
     {
       "source": "Разработка_игровых_приложений_2027/Практическая работа №3. Первый противник и столкновения.md",
       "sourceSha256": "29efeff07163956ef34a056fbbddb66574df49be1ab41c8b54099ddac9b407f6",
       "target": "src/content/lessons/neon-arena/lab-03.md",
-      "sha256": "586a1e542471499171ddc49a3e0a9d160c8bd331800b41fbbb5d199fa2171d42",
+      "sha256": "5105c4ae56dc3baa707e07cb15be925c4c95f3d58852bbc227e7e579cf3b968b",
       "number": 3,
       "slug": "neon-arena/lab-03",
       "removedComments": 10,
       "codeBlocks": 243,
       "images": 18,
-      "tables": 3
+      "tables": 3,
+      "importSha256": "586a1e542471499171ddc49a3e0a9d160c8bd331800b41fbbb5d199fa2171d42"
     },
     {
       "source": "Разработка_игровых_приложений_2027/Практическая работа №4. Система здоровья и урона.md",
       "sourceSha256": "57f94567307ef6f2334f9e999d2601c40237682b6dd1dc1aaa9792d929247f33",
       "target": "src/content/lessons/neon-arena/lab-04.md",
-      "sha256": "0cde18fc2e73854cdc771df11a5f57396016ebafda491000a3569c669642dee8",
+      "sha256": "daca655aa9c7d69b1269fc5e63d5836f6ea1f12cc54f383a6b4ea42e5ef267c7",
       "number": 4,
       "slug": "neon-arena/lab-04",
       "removedComments": 10,
@@ -52,7 +55,8 @@
       ],
       "codeBlocks": 261,
       "images": 17,
-      "tables": 0
+      "tables": 0,
+      "importSha256": "0cde18fc2e73854cdc771df11a5f57396016ebafda491000a3569c669642dee8"
     },
     {
       "source": "Разработка_игровых_приложений_2027/Практическая работа №5. Анимация игрока и противника.md",
@@ -1448,8 +1452,8 @@
   "downloads": [
     {
       "target": "public/materials/neon-arena/downloads/neon-arena-assets.zip",
-      "sha256": "5403123babfe1c0baf25b035278831b09fc2692d89ba37be791c82a7d28d16f0",
-      "bytes": 2864268
+      "sha256": "f2145ccddd00ad87dc4d1ea7a06fc8dc4a448c1502616f5a34d61ee5d263f842",
+      "bytes": 2839943
     }
   ]
 }

@@ -7,13 +7,14 @@
       "source": "Осуществление_интеграции_программных_модулей_2027/Практическая работа №01. Страница одной игры.md",
       "sourceSha256": "3b62ed041260f117d3b8bf3755e584a2dd997fac81ebffe1053d8c170fd0511b",
       "target": "src/content/lessons/mediahub/lab-01.md",
-      "sha256": "30c2f889badfeaad95599cfb7b1a4b492762c5cfcb88bb1e970284470132c571",
+      "sha256": "5415907a74498f56e048934477ab360da02bdb1aac415b1c124c756d08ccd168",
       "number": 1,
       "slug": "mediahub/lab-01",
       "removedComments": 0,
       "codeBlocks": 15,
       "images": 3,
-      "tables": 4
+      "tables": 4,
+      "importSha256": "30c2f889badfeaad95599cfb7b1a4b492762c5cfcb88bb1e970284470132c571"
     },
     {
       "source": "Осуществление_интеграции_программных_модулей_2027/Практическая работа №02. Магазин из пяти страниц.md",
@@ -1211,18 +1212,18 @@
   "downloads": [
     {
       "target": "public/materials/mediahub/downloads/pixelport-images.zip",
-      "sha256": "046dc4fdc29108afd770e600e5db9dad17ee945bf3472c6bb0be80dd137c6e8c",
-      "bytes": 43174453
+      "sha256": "f7bf86a97998f36630336467e9676aa67c72c8cc145071c6629036a7ff6f7113",
+      "bytes": 41939777
     },
     {
       "target": "public/materials/mediahub/downloads/pixelport-screenshots.zip",
-      "sha256": "06b84e97002719d996521fe97594389e7dec94a5ce4484f312814f954b3e3340",
-      "bytes": 67060122
+      "sha256": "c72de3bc052bfb26d6fcce40dcb6630bc45b2adfe9aaffd1d3c331f5231be26d",
+      "bytes": 65169751
     },
     {
       "target": "public/materials/mediahub/downloads/pixelport-materials.zip",
-      "sha256": "8baa47f6a8f739129fb5152a639803d79d89f28f1251c9e8a3972bade779d9cd",
-      "bytes": 17443
+      "sha256": "790f8bdc0d8c553dd024e11bb011c52322ab599dc0dac69c4756410f32a6144f",
+      "bytes": 17296
     }
   ]
 }

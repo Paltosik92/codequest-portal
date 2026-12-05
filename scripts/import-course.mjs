@@ -40,6 +40,7 @@ if (optimize) {
 const outputs = [];
 const corrections = [];
 const hash = (data) => createHash('sha256').update(data).digest('hex');
+const importedHash = (file) => file.importSha256 ?? file.sha256;
 const slash = (path) => path.replaceAll('\\', '/');
 const inside = (root, path) => {
   const rel = relative(root, path);
@@ -105,7 +106,7 @@ async function webpCopy(sourceFile, bytes, pngTarget, webpTarget) {
   const sourceSha256 = hash(bytes);
   // Неизменённый исходник не кодируется заново: байты WebP зависят от версии ImageMagick.
   const kept = previousAssets.get(projectPath(pngTarget));
-  if (kept?.keptOriginal && kept.sha256 === sourceSha256 && kept.quality === optimize.quality)
+  if (kept?.keptOriginal && importedHash(kept) === sourceSha256 && kept.quality === optimize.quality)
     return undefined;
   const before = previousAssets.get(projectPath(webpTarget));
   if (
@@ -114,7 +115,7 @@ async function webpCopy(sourceFile, bytes, pngTarget, webpTarget) {
     before.encoding
   ) {
     const current = await readIfExists(webpTarget);
-    if (current && hash(current) === before.sha256)
+    if (current && hash(current) === importedHash(before))
       return { data: current, encoding: before.encoding };
   }
   const directory = await mkdtemp(join(tmpdir(), 'codequest-webp-'));
@@ -504,10 +505,12 @@ for (const target of config.portalImages || []) {
   const bytes = await readFile(path);
   portalImages.set(publicPath, { target: publicPath, kind: 'portal-image', sha256: hash(bytes), bytes: bytes.length });
 }
-const previousFiles = new Map([
-  ...(previous?.lessons || []).map((item) => [item.target, item.sha256]),
-  ...(previous?.assets || []).map((item) => [item.target, item.sha256]),
-]);
+const previousFiles = new Map(
+  [...(previous?.lessons || []), ...(previous?.assets || [])].map((item) => [
+    item.target,
+    importedHash(item),
+  ]),
+);
 // Сначала проверяем все конфликты; ручные изменения не перезаписываются молча.
 for (const file of [...outputs, ...assets.values()]) {
   const current = await readIfExists(resolve(project, file.target));
@@ -543,7 +546,7 @@ if (process.argv.includes('--prune')) {
       parent = resolve(parent, segment);
       assert(!(await lstat(parent)).isSymbolicLink(), 'Очистка не следует символьным ссылкам');
     }
-    assert.equal(hash(current), old.sha256, `Локально изменён осиротевший ресурс: ${old.target}`);
+    assert.equal(hash(current), importedHash(old), `Локально изменён осиротевший ресурс: ${old.target}`);
     pruneTargets.push(target);
   }
 }

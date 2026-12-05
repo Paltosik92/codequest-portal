@@ -43,13 +43,14 @@
       "source": "Основы_алгоритмизации_и_программирования_2027/ООП_Гильдия_героев/Практическая работа №4. Перекличка у водосборника.md",
       "sourceSha256": "8abb959cc0f4a8014eb2ebc4985403d112f46bd6b6379e5c1ae727e456afc2bf",
       "target": "src/content/lessons/guild-of-heroes/lab-04.md",
-      "sha256": "a758090bd0ef88d3a637d88026a9798009112d3d8c1a08a850d4f7d0e66e7069",
+      "sha256": "6cbfbc64b294a5f948eff835dc0dd5836d619d976792cad028c0768002f57d65",
       "number": 4,
       "slug": "guild-of-heroes/lab-04",
       "removedComments": 0,
       "codeBlocks": 33,
       "images": 13,
-      "tables": 7
+      "tables": 7,
+      "importSha256": "a758090bd0ef88d3a637d88026a9798009112d3d8c1a08a850d4f7d0e66e7069"
     },
     {
       "source": "Основы_алгоритмизации_и_программирования_2027/ООП_Гильдия_героев/Практическая работа №5. Список у ворот.md",

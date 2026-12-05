@@ -7,13 +7,14 @@
       "source": "Разработка_мобильных_приложений_2027/Практическая работа №1. GameBox открыт — собираем игровую полку.md",
       "sourceSha256": "f6458b40273477008b483731581572ede552d5a59834a6cc9dd792040483ee44",
       "target": "src/content/lessons/mobile-lab/lab-01.md",
-      "sha256": "601237cd151d5bf9ce013eb8ee22dab06fb47f34f326564970083096c33d5aeb",
+      "sha256": "4fdae61a3760fd63208e6525e9d3978da9c3d7c53be7521d15938bc41e6aaf99",
       "number": 1,
       "slug": "mobile-lab/lab-01",
       "removedComments": 0,
       "codeBlocks": 47,
       "images": 6,
-      "tables": 6
+      "tables": 6,
+      "importSha256": "601237cd151d5bf9ce013eb8ee22dab06fb47f34f326564970083096c33d5aeb"
     },
     {
       "source": "Разработка_мобильных_приложений_2027/Практическая работа №2. Первый ход — крестики-нолики на одном экране.md",

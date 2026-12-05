@@ -100,5 +100,12 @@
   ],
   "omitSections": [
     "Что нужно подготовить преподавателю до занятия"
+  ],
+  "portalImages": [
+    "public/materials/neon-arena/img/lab1/ui-create-characterbody2d.webp",
+    "public/materials/neon-arena/img/lab1/ui-input-map-add-action.webp",
+    "public/materials/neon-arena/img/lab1/ui-open-project-settings.webp",
+    "public/materials/neon-arena/img/lab1/ui-other-node.webp",
+    "public/materials/neon-arena/img/lab2/ui-create-area2d.webp"
   ]
 }

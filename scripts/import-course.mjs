@@ -491,6 +491,19 @@ for (const target of config.downloads || []) {
   const bytes = await readFile(path);
   downloads.push({ target: projectPath(path), sha256: hash(bytes), bytes: bytes.length });
 }
+// Скриншоты, сделанные для портала, уже лежат в public и переживают повторный импорт.
+const portalImages = new Map();
+for (const target of config.portalImages || []) {
+  const path = resolve(project, target);
+  const publicPath = projectPath(path);
+  assert(
+    inside(assetRoot, path) && imageExtensions.includes(extname(path).toLowerCase()),
+    `Изображение портала должно находиться внутри материалов курса: ${target}`,
+  );
+  assert(!assetBytes.has(publicPath) && !portalImages.has(publicPath), `Повтор ресурса: ${target}`);
+  const bytes = await readFile(path);
+  portalImages.set(publicPath, { target: publicPath, kind: 'portal-image', sha256: hash(bytes), bytes: bytes.length });
+}
 const previousFiles = new Map([
   ...(previous?.lessons || []).map((item) => [item.target, item.sha256]),
   ...(previous?.assets || []).map((item) => [item.target, item.sha256]),
@@ -511,7 +524,7 @@ const manifest = {
   sourceRoot: config.sourceRoot,
   cover: cover.target.replace(/^public\//, ''),
   lessons: outputs.map(({ text, ...metadata }) => metadata),
-  assets: [...assets.values()].sort((a, b) => a.target.localeCompare(b.target)),
+  assets: [...assets.values(), ...portalImages.values()].sort((a, b) => a.target.localeCompare(b.target)),
   corrections,
   ...(downloads.length ? { downloads } : {}),
 };

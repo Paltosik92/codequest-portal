@@ -39,7 +39,7 @@ demo: false
 - VS Code;
 - расширение C# Dev Kit;
 - Git;
-- подготовленные преподавателем ассеты:
+- изображения из папки `Sprites/lab1/` в [архиве Neon Arena](/materials/neon-arena/downloads/neon-arena-assets.zip):
   - `player.png`;
   - `arena_floor.png`.
 
@@ -217,8 +217,6 @@ HUD.tscn
 
 ![Сцена Player.tscn хранит дерево из Player, Sprite2D и CollisionShape2D с разными задачами](/materials/neon-arena/img/lab1/schema-01-scene-node.webp)
 
-
-
 ---
 
 ### 4. Основные части редактора
@@ -348,8 +346,6 @@ Y = 200
 
 ![Экранные оси Godot: X растёт вправо, Y вниз; точка (100, 200) находится правее и ниже начала координат](/materials/neon-arena/img/lab1/schema-02-coordinate-system.webp)
 
-
-
 ---
 
 ### 7. Что такое Input Map
@@ -401,13 +397,7 @@ Input Map позволяет назначать одному именованн�
 
 ![Клавиша W вызывает действие move_up, а Player.cs использует это действие для движения вверх](/materials/neon-arena/img/lab1/schema-03-input-action.webp)
 
-
-
 ---
-
-### План на 90 минут
-
-Окружение проверено преподавателем заранее. Теория и создание проекта — 15 мин; сцена Player и Input Map — 25 мин; движение и границы — 25 мин; сцена Game и проверка — 15 мин; sprint/эксперимент — до 10 мин. Установка SDK и редактора в эти 90 минут не входит.
 
 ## Часть 1. Создание проекта
 
@@ -457,14 +447,11 @@ Godot сразу создаст в папке проекта `.gitignore` и `.g
 
 ### Шаг 2. Настройте размер игры
 
-Откройте:
+В верхней строке редактора слева откройте **Project → Project Settings…**.
 
-```text
-Project
-→ Project Settings
-→ Display
-→ Window
-```
+![В открытом меню Project стрелка указывает на первый пункт Project Settings](/materials/neon-arena/img/lab1/ui-open-project-settings.webp)
+
+В окне **Project Settings** на вкладке **General** выберите **Display → Window** в дереве слева.
 
 Установите базовый размер:
 
@@ -550,7 +537,7 @@ NeonArena/
 
 ### Шаг 4. Добавьте игровые изображения
 
-Скопируйте полученные от преподавателя файлы:
+Скачайте [архив Neon Arena](/materials/neon-arena/downloads/neon-arena-assets.zip), распакуйте его и откройте папку `Sprites/lab1/`. Из неё скопируйте файлы:
 
 ```text
 player.png
@@ -573,13 +560,13 @@ Assets/Sprites/
 
 ### Шаг 5. Создайте новую сцену
 
-Создайте новую сцену.
+Если уже открыта пустая сцена, используйте её. Иначе нажмите **Scene → New Scene**. В левой панели **Scene** под заголовком **Create Root Node** нажмите **Other Node**.
 
-В качестве корневого узла выберите:
+![В панели Scene пустой сцены стрелка указывает на кнопку Other Node](/materials/neon-arena/img/lab1/ui-other-node.webp)
 
-```text
-CharacterBody2D
-```
+В окне **Create New Node** введите в поле **Search** `CharacterBody2D`. Выберите одноимённую строку и нажмите **Create** внизу окна.
+
+![В диалоге Create New Node стрелка указывает на CharacterBody2D в результатах поиска](/materials/neon-arena/img/lab1/ui-create-characterbody2d.webp)
 
 Переименуйте его:
 
@@ -843,7 +830,11 @@ Project
 
 ### Шаг 13. Создайте действия
 
-Добавьте четыре действия:
+На вкладке **Input Map** введите `move_left` в поле **Add New Action** под строкой фильтра и нажмите **Add** справа. Повторите для остальных действий из списка.
+
+![На вкладке Input Map стрелка указывает на поле Add New Action с введённым move_left](/materials/neon-arena/img/lab1/ui-input-map-add-action.webp)
+
+Всего должно получиться четыре действия:
 
 ```text
 move_left
@@ -860,33 +851,14 @@ move_down
 
 Настройте:
 
-| Action | Клавиша |
-|---|---|
-| `move_left` | A |
-| `move_right` | D |
-| `move_up` | W |
-| `move_down` | S |
+| Action       | Клавиша |
+| ------------ | ------- |
+| `move_left`  | A       |
+| `move_right` | D       |
+| `move_up`    | W       |
+| `move_down`  | S       |
 
 Желательно выбирать **Physical Key**, чтобы управление зависело от физического расположения WASD, а не текущей раскладки клавиатуры.
-
-При желании к тем же действиям можно добавить стрелки:
-
-| Action | Дополнительная клавиша |
-|---|---|
-| `move_left` | ← |
-| `move_right` | → |
-| `move_up` | ↑ |
-| `move_down` | ↓ |
-
-Получается:
-
-```text
-A ───────┐
-         ├── move_left
-← ───────┘
-```
-
-Код при этом не должен знать, какая конкретно кнопка была нажата.
 
 ![Input Map после настройки: move_left → A, move_right → D, move_up → W, move_down → S как Physical Key](/materials/neon-arena/img/lab1/07-input-map.webp)
 
@@ -948,7 +920,7 @@ Template
 
 Откройте файл в VS Code.
 
-Если Godot не открывает VS Code автоматически, сообщите преподавателю.
+Если Godot не открывает VS Code по двойному щелчку на скрипте, выберите **Editor → Editor Settings → Dotnet → Editor → External Editor → Visual Studio Code**. Если запуск из Godot всё ещё не срабатывает, в VS Code выберите **Файл → Открыть папку**, откройте папку с `project.godot`, затем откройте `Scripts/Player/Player.cs` в проводнике VS Code. [Настройка VS Code в Godot](https://docs.godotengine.org/en/stable/tutorials/scripting/c_sharp/c_sharp_basics.html#visual-studio-code)
 
 ### Шаг 15а. Включите проверку null в .csproj
 
@@ -1152,8 +1124,6 @@ MoveAndSlide();
 
 ![Velocity задаёт скорость в пикселях в секунду, а MoveAndSlide() сам учитывает время физического шага](/materials/neon-arena/img/lab1/schema-04-velocity-delta.webp)
 
-
-
 ---
 
 ## Часть 9. Получение направления
@@ -1245,8 +1215,6 @@ move_down   ──┘
 
 ![Input.GetVector() для WASD: D даёт (1, 0), W даёт (0, -1), W + D даёт примерно (0.707, -0.707) с длиной 1](/materials/neon-arena/img/lab1/schema-05-get-vector.webp)
 
-
-
 ---
 
 ## Часть 10. Скорость и движение
@@ -1319,9 +1287,7 @@ public override void _PhysicsProcess(double delta)
 6. Player перемещается
 ```
 
-![Поток одного физического шага: \_PhysicsProcess() → Input.GetVector() → direction × Speed → Velocity → MoveAndSlide() → движение Player](/materials/neon-arena/img/lab1/schema-06-movement-flow.webp)
-
-
+![Поток одного физического шага: _PhysicsProcess() → Input.GetVector() → direction × Speed → Velocity → MoveAndSlide() → движение Player](/materials/neon-arena/img/lab1/schema-06-movement-flow.webp)
 
 ---
 
@@ -1432,8 +1398,6 @@ private void KeepInsideScreen()
 ```
 
 ![Clamp ограничивает центр Player прямоугольником X от 24 до 936 и Y от 24 до 516 при области 960 × 540](/materials/neon-arena/img/lab1/schema-07-screen-bounds.webp)
-
-
 
 ---
 
@@ -1667,8 +1631,6 @@ Pickup
 
 ![Player.tscn как готовое дерево узлов включается экземпляром в Game.tscn рядом с ArenaFloor](/materials/neon-arena/img/lab1/schema-08-scene-instance.webp)
 
-
-
 ---
 
 ### Шаг 28. Поместите игрока в центр
@@ -1843,9 +1805,9 @@ Shift+W+D → быстрая диагональ
 
 ## Дополнительное задание
 
-Если основная работа закончена раньше остальных:
+Выполните это задание после обязательной части.
 
-#### Вариант 1. Альтернативное управление
+### Альтернативное управление
 
 Добавьте к существующим Input Actions стрелки:
 
@@ -1855,7 +1817,7 @@ Shift+W+D → быстрая диагональ
 
 Код `Player.cs` менять запрещено.
 
-Докажите преподавателю, что персонаж теперь одинаково работает:
+Запустите игру и проверьте, что персонаж движется во всех четырёх направлениях с обоих наборов клавиш:
 
 ```text
 WASD
@@ -1868,24 +1830,6 @@ Arrow Keys
 ```
 
 Это демонстрирует главное преимущество `Input Map`.
-
----
-
-#### Вариант 2. Подключение геймпада
-
-Если на компьютере есть геймпад, попробуйте добавить к тем же Input Actions:
-
-```text
-Left Stick
-```
-
-или:
-
-```text
-D-Pad
-```
-
-Код `Player.cs` также менять нельзя.
 
 ---
 
@@ -2050,7 +1994,7 @@ Builds/
 Если репозиторий ещё не создан:
 
 ```bash
-git init
+git init -b main
 git add .
 git status
 git commit -m "Add player movement"
@@ -2107,9 +2051,11 @@ git push
 
 ---
 
-## Что нужно показать преподавателю
+<span id="что-нужно-показать-преподавателю"></span>
 
-Продемонстрируйте:
+## Демонстрация результата
+
+Откройте проект в Godot. Сначала проверьте структуру, обе сцены и настройки Input Map. Затем запустите игру клавишей F5 и проверьте движение по списку.
 
 1. структуру проекта;
 2. сцену `Player.tscn`;
@@ -2165,5 +2111,3 @@ Instantiate()
 ```
 
 И проект впервые начнёт ощущаться как настоящий arena shooter.
-
-

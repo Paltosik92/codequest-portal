@@ -297,6 +297,30 @@
       "bytes": 161838
     },
     {
+      "target": "public/materials/neon-arena/img/lab1/ui-create-characterbody2d.webp",
+      "kind": "portal-image",
+      "sha256": "51f32fd907bd13bcc82cc5c72ee6995e80a92525751fd71c8e06ef8f765ec35c",
+      "bytes": 15090
+    },
+    {
+      "target": "public/materials/neon-arena/img/lab1/ui-input-map-add-action.webp",
+      "kind": "portal-image",
+      "sha256": "7047929b4d5c8b158fdfdcb7fb53d089b0a9c95e12282f7a0474dc86280c40c3",
+      "bytes": 13284
+    },
+    {
+      "target": "public/materials/neon-arena/img/lab1/ui-open-project-settings.webp",
+      "kind": "portal-image",
+      "sha256": "022d93d8f840492911e851e56a545af64d7cbcbb9386836b1e7b1af96b39a0a5",
+      "bytes": 19064
+    },
+    {
+      "target": "public/materials/neon-arena/img/lab1/ui-other-node.webp",
+      "kind": "portal-image",
+      "sha256": "7eebe5d732cc368eab6a0235013afce94b103dbf3bbfe52820a09e85fe465d78",
+      "bytes": 25398
+    },
+    {
       "source": "Разработка_игровых_приложений_2027/img/lab10/01-pause-input-map.webp",
       "target": "public/materials/neon-arena/img/lab10/01-pause-input-map.webp",
       "sha256": "0f3faaea28194411f766563d7e5edd0c01ecc7d46caa0c40e997f5f7ad03a9ef",
@@ -757,6 +781,12 @@
       "target": "public/materials/neon-arena/img/lab2/schema-10-projectile-lifetime.webp",
       "sha256": "28244116ecfa3a9584e85a2748c324d423296224dba2acdd1629ba9ecdeab334",
       "bytes": 260876
+    },
+    {
+      "target": "public/materials/neon-arena/img/lab2/ui-create-area2d.webp",
+      "kind": "portal-image",
+      "sha256": "82f1135da26c94398d69c1e8538bc5b5e7a6ccaadda08b44413ae48c6f12c51e",
+      "bytes": 14122
     },
     {
       "source": "Разработка_игровых_приложений_2027/img/lab3/01-enemy-circle-shape.webp",

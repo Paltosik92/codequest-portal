@@ -17,7 +17,7 @@ demo: false
 
 Рассвело серо и мокро. Мельник прислал с сыном заряженный аккумулятор — колесо мельницы крутилось всю ночь, воды хватало с избытком. Елена включила ноутбук и запустила программу.
 
-— Пункт один, — сказал Артём через её плечо. — Сергей — опыт пятьдесят. №106 — «назначено». Мы что, опять открываем обход?
+— В составе у Сергея пятьдесят опыта, — сказал Артём через её плечо и переключился на поручения. — №106 всё ещё «назначено». Мы что, опять открываем обход?
 
 — Программа начала с начала, — Елена смотрела в экран. — `WorldSetup` собрал мир по истории. Всё, что было ночью, она не помнит.
 
@@ -25,13 +25,13 @@ demo: false
 
 Через десять минут он развернул экран к столу.
 
-— Загрузил, — сказал он неуверенно. — Только Сергеев теперь пятеро. И все с номером пять.
+— Загрузил, — сказал он неуверенно. — Смотри, в отладочном выводе пять объектов с номером пять. Один в гильдии и по одному в каждом из четырёх поручений.
 
 Сергей, проверявший крепления на ящике с инструментами, медленно поднял голову.
 
 — Я один, — сказал он. — Я проверял.
 
-![Утро после грозы: гильдия без света, Елена у ноутбука, Артём показывает экран с пятью Сергеями](/materials/guild-of-heroes/img/lab23/01-dark-guild-morning.webp)
+![Артём показывает отладочный вывод. Сергей №5 указан один раз для гильдии и по одному разу для четырёх поручений.](/materials/guild-of-heroes/img/lab23/01-dark-guild-morning-v2.webp)
 
 ## Цель и результат
 
@@ -50,11 +50,14 @@ demo: false
 
 Продолжаем проект после №22:
 
-- `TextArchive` с помощником `TryRun`, методами `TryWrite`, `TryCopy`, отчётом;
+- `TextArchive` с помощником `TryRun`, методами `TryWrite`, `TryWriteSnapshot` и отчётом;
 - DTO в `Services/Dto`, `SaveStore` с `ToData`, `ToJson`, `TrySave`;
 - окно `GuildConsole(GuildWorld world)`, пункт `7 Сохранить`;
+- в `GuildLog` есть методы `RecordQuest`, `RecordCancel` и `RecordLevel` из №18;
 - в `saves` лежит `shift.json` из итогового запуска №22: Сергей 75, №106 выполнено. Если файла нет — запустите программу, введите `4`, `106`, `201`, `7`, `0`;
 - `Probe.cs`, строка `// Probe.Run();` и личный проект.
+
+Скопируйте исходный `shift.json` в отдельную папку. Он понадобится, если захотите повторить итоговый запуск с 75 опыта у Сергея. Для проверки журналов в шаге 11.1 используйте снимок, сохранённый после шага 11.1 из №22.
 
 ---
 
@@ -62,7 +65,7 @@ demo: false
 
 ### 1. В файле — данные, а не люди
 
-Замените тело `Probe.Run` (в начале `Probe.cs` уже есть `using System.Text.Json;` и `using GuildOfHeroes.Services.Dto;` из №22):
+Проверьте, что в начале `Probe.cs` есть `using System.Text.Json;` и `using GuildOfHeroes.Services.Dto;` из №22. Замените метод `Run` целиком кодом ниже. Для этой пробы используйте рабочий снимок из точки входа. Обработку ошибок чтения добавим в следующих шагах.
 
 ```csharp
 public static void Run() {
@@ -73,17 +76,25 @@ public static void Run() {
 
     string json = File.ReadAllText(SaveStore.ShiftPath);
     SaveData? data = JsonSerializer.Deserialize<SaveData>(json);
-    if (data == null) {
+    if (data == null || data.Heroes == null || data.Quests == null) {
+        Console.WriteLine("В снимке нет списка героев или поручений.");
+        return;
+    }
+
+    HeroData? sergey = data.Heroes.Find(hero => hero?.Id == 5);
+    QuestData? bypass = data.Quests.Find(quest => quest?.Id == 106);
+    if (sergey == null || bypass == null) {
+        Console.WriteLine("В снимке нет героя #5 или поручения №106.");
         return;
     }
 
     Console.WriteLine($"В снимке героев: {data.Heroes.Count}, поручений: {data.Quests.Count}");
-    Console.WriteLine($"Опыт Сергея в снимке: {data.Heroes[4].Experience}");
-    Console.WriteLine($"Исполнитель №106 в снимке: {data.Quests[5].AssignedHeroId}");
+    Console.WriteLine($"Опыт Сергея в снимке: {sergey.Experience}");
+    Console.WriteLine($"Исполнитель №106 в снимке: {bypass.AssignedHeroId}");
 }
 ```
 
-Включите пробу и запустите:
+В `Program.cs` раскомментируйте `Probe.Run();`, выполните `dotnet run` и сравните вывод с примером.
 
 ```text
 >>> Проба <<<
@@ -95,11 +106,11 @@ public static void Run() {
 
 **`JsonSerializer.Deserialize<SaveData>(json)`** — обратная операция: текст → объект. В угловых скобках — **какой** объект создать: сериализатор читает JSON, создаёт `SaveData` и заполняет его свойства по именам. Это обобщённый метод, как `RecordTools.Last<T>` из №15. Результат — `SaveData?`: если в файле написано `null`, объекта не будет.
 
-Снимок прочитан. Но посмотрите, **что** мы получили. `data.Heroes[4]` — не герой, а `HeroData`: числа и строки. У него нет `GainExperience`, его нельзя назначить на поручение, его не знает гильдия. А исполнитель №106 — просто число `5`.
+Переменная `sergey` содержит `HeroData` с числами и строками. У DTO нет `GainExperience`, гильдия ещё не знает этого героя, а исполнитель №106 представлен числом `5`. Поиск по `Id` вернёт те же данные, даже если порядок элементов в JSON изменится.
 
 Из данных нужно снова собрать **живой мир**: героев с поведением, поручения со ссылками на героев, экспедиции с участниками. Причём ссылка из поручения должна вести на **того же** Сергея, что стоит в гильдии, — не на копию.
 
-Выключите пробу и очистите `Run`.
+Выйдите из окна гильдии пунктом `0` и завершите программу. В `Program.cs` закомментируйте `Probe.Run();`, в `Probe.cs` очистите тело `Run`.
 
 ### 2. Чтение — через тот же помощник
 
@@ -128,16 +139,17 @@ public static bool TryRead(string path, out string text, out string error) {
 
 | Проблема | Пример | Кто заметит |
 | --- | --- | --- |
-| файл — не JSON | оборвался на середине | `Deserialize` бросит `JsonException` |
+| JSON оборван или отсутствует обязательный раздел | файл кончается на середине, нет поля `Heroes` | `Deserialize` бросит `JsonException` |
+| список или его элемент равен `null` | `"Pumps": null`, `"Heroes": [null]` | `CheckList` |
 | неверное значение | здоровье −40, роль «Повар» | фабрика героя |
-| неизвестное слово | статус «Done» | фабрика поручения |
+| неверное имя перечисления | статус «Done» или строка `"9"` | фабрика поручения или проверка испытания |
 | противоречие | «выполнено», но исполнителя нет | фабрика поручения |
 | битая связь | исполнитель #9, которого нет | загрузчик |
 | повтор ключа | два героя с номером 5 | гильдия: `AddHero` вернёт `false` |
 
-Правило из №16: **неверные данные — исключение** `InvalidRecordException`. Каждая проверка бросает его с понятным текстом. А поймаем мы его один раз — на самом верху загрузки.
+Правило из №16 пригодится и здесь. Когда DTO прочитан, проверки данных могут бросить `InvalidRecordException` с причиной. `TryLoadText` обработает оба исключения.
 
-![Что может быть не так в снимке и кто это замечает](/materials/guild-of-heroes/img/lab23/schema-01-trust-no-file.webp)
+![Сначала сериализатор проверяет JSON и обязательные разделы, затем загрузчик проверяет списки, значения, ключи и ссылки.](/materials/guild-of-heroes/img/lab23/schema-01-trust-no-file-v2.webp)
 
 ### 4. Фабрика героя
 
@@ -199,7 +211,7 @@ private static Hero CreateByRole(int id, string role, string name, int maxHealth
 ```csharp
 public static Quest Restore(int id, string title, int minHealth, int reward,
                             string status, Hero? hero, Challenge? challenge) {
-    if (!Enum.TryParse(status, out QuestStatus parsed)) {
+    if (!Enum.TryParse(status, out QuestStatus parsed) || !Enum.IsDefined(parsed) || parsed.ToString() != status) {
         throw new InvalidRecordException($"Поручение №{id}: неизвестный статус «{status}».");
     }
 
@@ -219,7 +231,7 @@ public static Quest Restore(int id, string title, int minHealth, int reward,
 }
 ```
 
-**`Enum.TryParse(текст, out значение)`** — обратное к `ToString()` из №22: `"Completed"` → `QuestStatus.Completed`. Как `int.TryParse`, отвечает `true` или `false`. Регистр важен: `"completed"` не пройдёт.
+**`Enum.TryParse(текст, out значение)`** превращает строку `"Completed"` в `QuestStatus.Completed`. Метод принимает и числовые строки. `Enum.IsDefined` отсекает значения без имени, например результат разбора `"9"`. Сравнение с `parsed.ToString()` требует точное имя из снимка и отклоняет `"2"` и `"completed"`.
 
 Фабрика получает **уже найденного** героя — ссылку, а не номер. Искать героя по номеру — не её дело: поручение не знает гильдии. Это сделает загрузчик.
 
@@ -252,6 +264,10 @@ public bool RestoreQuest(Quest quest) {
 
 Каждый следующий шаг ищет объекты, созданные на предыдущем. Поэтому Сергей создаётся **один раз** — в шаге 1, а дальше его только **находят**.
 
+В начало файлов `Services/Dto/SaveData.cs` и `Services/Dto/ExpeditionData.cs` добавьте `using System.Text.Json.Serialization;`. В `SaveData` поставьте `[JsonRequired]` отдельной строкой перед свойствами `Heroes`, `Quests`, `Expeditions` и `LogLines`. В `ExpeditionData` поставьте его перед `MemberHeroIds`, `Pumps`, `QuestIds`, `Observations` и `Supplies`. Снимок из №22 уже содержит эти списки, даже когда они пусты.
+
+Атрибут требует присутствия свойства в JSON. Значение `null` и пустые ссылки внутри списка проверим отдельно.
+
 Добавьте в `SaveStore` открытый метод:
 
 ```csharp
@@ -259,9 +275,14 @@ public static GuildWorld FromData(SaveData data) {
     if (data.Version != CurrentVersion) {
         throw new InvalidRecordException($"Неизвестная версия снимка: {data.Version}.");
     }
-    if (data.Heroes == null || data.Quests == null || data.Expeditions == null || data.LogLines == null) {
-        throw new InvalidRecordException("В снимке нет обязательного раздела.");
+    if (string.IsNullOrWhiteSpace(data.GuildName)) {
+        throw new InvalidRecordException("В снимке нет названия гильдии.");
     }
+
+    CheckList(data.Heroes, "Heroes");
+    CheckList(data.Quests, "Quests");
+    CheckList(data.Expeditions, "Expeditions");
+    CheckList(data.LogLines, "LogLines");
 
     Guild guild = new Guild(data.GuildName);
     QuestBoard board = new QuestBoard(guild);
@@ -297,7 +318,20 @@ public static GuildWorld FromData(SaveData data) {
 }
 ```
 
-Проверка на `null` разделов: если в файле написано `"Heroes": null`, сериализатор так и поставит `null`, хотя в DTO стоит `= new List<HeroData>()`. Внешние данные могут нарушить даже то, что «не может быть».
+Рядом с `FromData` добавьте общий метод. Он различает `[]`, допустимый пустой список, и `null`, отсутствие списка или элемента.
+
+```csharp
+private static void CheckList<T>(List<T>? items, string section) {
+    if (items == null) {
+        throw new InvalidRecordException($"Раздел {section} должен быть списком.");
+    }
+    if (items.Any(item => item is null)) {
+        throw new InvalidRecordException($"В разделе {section} есть элемент null.");
+    }
+}
+```
+
+Инициализатор `= new List<HeroData>()` задаёт начальное значение свойства. Если в файле написано `"Heroes": null`, при чтении JSON это значение заменяется на `null`, и `CheckList` его отклонит.
 
 Героев добавляем прямо в гильдию — `guild.AddHero`, а не через `MembershipService.TryAdmit`. Сервис членства **принимает** новых людей и пускает только живых. А мы **восстанавливаем** тех, кто уже был членом гильдии, — даже если к моменту сохранения его здоровье упало до нуля. Правило «номер не повторяется» при этом работает: `AddHero` вернёт `false` на второго героя #5, и загрузка остановится.
 
@@ -324,9 +358,13 @@ private static Hero? FindAssigned(Guild guild, QuestData data) {
 ```csharp
 private static Challenge? ToChallenge(QuestData data) {
     if (data.ChallengeKind == "") {
+        if (data.ChallengeDifficulty != 0) {
+            throw new InvalidRecordException($"Поручение №{data.Id}: без испытания сложность должна быть 0.");
+        }
         return null;
     }
-    if (!Enum.TryParse(data.ChallengeKind, out ChallengeKind kind)) {
+    if (!Enum.TryParse(data.ChallengeKind, out ChallengeKind kind) ||
+        !Enum.IsDefined(kind) || kind.ToString() != data.ChallengeKind) {
         throw new InvalidRecordException($"Поручение №{data.Id}: неизвестное испытание «{data.ChallengeKind}».");
     }
     if (data.ChallengeDifficulty < 1) {
@@ -340,6 +378,13 @@ private static Challenge? ToChallenge(QuestData data) {
 
 ```csharp
 private static Expedition ToExpedition(ExpeditionData data, Guild guild, QuestBoard board) {
+    string section = $"экспедиция №{data.Id}";
+    CheckList(data.MemberHeroIds, $"{section}.MemberHeroIds");
+    CheckList(data.Pumps, $"{section}.Pumps");
+    CheckList(data.QuestIds, $"{section}.QuestIds");
+    CheckList(data.Observations, $"{section}.Observations");
+    CheckList(data.Supplies, $"{section}.Supplies");
+
     Expedition expedition = new Expedition(data.Id, data.Name);
 
     foreach (int heroId in data.MemberHeroIds) {
@@ -347,10 +392,16 @@ private static Expedition ToExpedition(ExpeditionData data, Guild guild, QuestBo
         if (hero == null) {
             throw new InvalidRecordException($"Экспедиция №{data.Id}: нет героя #{heroId}.");
         }
-        expedition.AddMember(hero);
+        if (!expedition.AddMember(hero)) {
+            throw new InvalidRecordException($"Экспедиция №{data.Id}: повтор героя #{heroId}.");
+        }
     }
 
     foreach (PumpData pump in data.Pumps) {
+        if (pump.Power < 1 || pump.Power > PumpMachine.MaxPower) {
+            throw new InvalidRecordException(
+                $"Экспедиция №{data.Id}: мощность насоса «{pump.Name}» вне 1–{PumpMachine.MaxPower}.");
+        }
         expedition.AddMember(new PumpMachine(pump.Name, pump.Power));
     }
 
@@ -359,13 +410,15 @@ private static Expedition ToExpedition(ExpeditionData data, Guild guild, QuestBo
         if (quest == null) {
             throw new InvalidRecordException($"Экспедиция №{data.Id}: нет поручения №{questId}.");
         }
-        expedition.AddQuest(quest);
+        if (!expedition.AddQuest(quest)) {
+            throw new InvalidRecordException($"Экспедиция №{data.Id}: повтор поручения №{questId}.");
+        }
     }
     return expedition;
 }
 ```
 
-Насос создаётся **заново** — и это правильно: у него нет номера, в гильдии он не состоит, ссылаться на него никто, кроме экспедиции, не может.
+Насос создаётся заново по его данным. Проверяем мощность до вызова конструктора, чтобы сохранить именно записанное значение. Повтор номера героя или поручения в экспедиции считаем ошибкой снимка.
 
 Осталось два небольших изменения в сервисах.
 
@@ -426,7 +479,7 @@ public static void Connect(Guild guild, QuestBoard board, GuildLog log) {
 
 ### 7. Всё или ничего
 
-Загрузчик бросает исключение на **первой** же проблеме. Значит, если `FromData` вернул мир — проверено **всё**. Если бросил — нового мира нет, и неважно, сколько объектов он успел создать: они пропадут вместе с исключением.
+Загрузчик останавливается на первой обнаруженной ошибке. Новый мир строится в локальных переменных. Если проверка выбросит исключение, этот мир не попадёт в окно и программа продолжит с исходным миром.
 
 Соберём загрузку целиком. Добавьте в `SaveStore`:
 
@@ -464,11 +517,11 @@ public static bool TryLoadText(string json, out GuildWorld? world, out string er
 Две границы, два вида ошибок:
 
 - **`TryLoad`** — граница с **диском**. Ошибки файлов ловит `TextArchive.TryRun` — единственный помощник. Своих `catch` для файлов здесь нет.
-- **`TryLoadText`** — граница с **данными**. `JsonException` — текст не JSON или не того вида; `InvalidRecordException` — JSON правильный, но мир в нём невозможный. Обе ловятся здесь, один раз, и превращаются в ответ «нет» с причиной.
+- **`TryLoadText`** проверяет содержимое. `JsonException` сообщает, что JSON повреждён, содержит значение другого типа или не содержит обязательного свойства. `InvalidRecordException` сообщает о нарушении проверок мира. В обоих случаях метод возвращает `false` и причину.
 
-![Две границы загрузки: ошибки чтения файла и ошибки данных снимка обрабатываются отдельно](/materials/guild-of-heroes/img/lab23/schema-04-disk-and-data-boundaries.webp)
+![TryLoad читает снимок с диска, TryLoadText проверяет его содержимое. Оба метода сообщают об ошибках до замены мира.](/materials/guild-of-heroes/img/lab23/schema-04-disk-and-data-boundaries-v2.webp)
 
-`TryLoadText` принимает **строку** — поэтому загрузку можно проверить в пробе без файлов. Проверим, что связи восстановились. Замените тело `Probe.Run`:
+`TryLoadText` принимает строку. Проверьте восстановление связей в памяти. В `Probe.cs` замените метод `Run` целиком кодом ниже.
 
 ```csharp
 public static void Run() {
@@ -490,12 +543,12 @@ public static void Run() {
 
     Console.WriteLine($"Опыт Сергея: {before?.Experience} и {after?.Experience}");
     Console.WriteLine($"Один и тот же объект: {before == after}");
-    Console.WriteLine($"Исполнитель №106 — Сергей копии: {bypass?.AssignedHero == after}");
+    Console.WriteLine($"Исполнитель №106 — Сергей копии: {after != null && bypass?.AssignedHero == after}");
     Console.WriteLine($"Сергей копии в экспедиции №201: {dry != null && after != null && dry.HasMember(after)}");
 }
 ```
 
-Запустите:
+В `Program.cs` раскомментируйте `Probe.Run();`, выполните `dotnet run` и сравните вывод с примером.
 
 ```text
 >>> Проба <<<
@@ -507,11 +560,11 @@ public static void Run() {
 
 Вторая строка — ожидаемо: это **другой** мир, и Сергей в нём — другой объект с тем же ключом (№20). Главное — третья и четвёртая: **внутри** загруженного мира поручение и экспедиция ссылаются на того же Сергея, что стоит в гильдии.
 
-Выключите пробу и очистите `Run`.
+Выйдите из окна гильдии пунктом `0` и завершите программу. В `Program.cs` закомментируйте `Probe.Run();`, в `Probe.cs` очистите тело `Run`.
 
 ### 8. Программа продолжает с места остановки
 
-Откройте `Program.cs`. Сразу после создания мира:
+В `Program.cs` замените блок от строки `GuildWorld world = WorldSetup.Create();` до строки `world.Board.QuestCompleted += bell.Ring;` включительно. Строки создания и запуска `GuildConsole` идут сразу после этого блока.
 
 ```csharp
 GuildWorld world = WorldSetup.Create();
@@ -565,7 +618,7 @@ Console.WriteLine(q.GetInfo());
 
 1. Запишите в README все шесть строк вывода.
 2. Объясните первую строку: откуда уровень 3, если в фабрику уровень не передавали?
-3. Вставьте фрагмент в `Probe.Run`, запустите, сравните.
+3. Вставьте фрагмент в тело `Run` в `Probe.cs`. В `Program.cs` раскомментируйте `Probe.Run();`, выполните `dotnet run` и сравните первые шесть строк с прогнозом.
 
 <details>
 <summary>Самопроверка — после запуска</summary>
@@ -583,13 +636,13 @@ False
 
 </details>
 
-Выключите пробу и очистите `Run`.
+Выйдите из окна гильдии пунктом `0` и завершите программу. В `Program.cs` закомментируйте `Probe.Run();`, в `Probe.cs` очистите тело `Run`.
 
 ### 10. Найдите две ошибки
 
 #### Ошибка 1. Сергеев больше, чем людей
 
-Студент написал помощника иначе — как Артём в сцене:
+Студент заменил `FindAssigned` кодом ниже и передал в него весь снимок. В цикле поручений в `FromData` теперь стоит вызов `FindAssigned(data, questData)`.
 
 ```csharp
 private static Hero? FindAssigned(SaveData save, QuestData data) {
@@ -603,14 +656,16 @@ private static Hero? FindAssigned(SaveData save, QuestData data) {
 }
 ```
 
-Снимок сохранили после того, как №107 назначили Сергею. После перезапуска программа загрузила снимок без ошибок. Студент завершает №107:
+В снимке №106 уже выполнено, а №107 назначено Сергею. После перезапуска, пока №107 ещё активно, студент вводит `3`, `105`, `сергей`. Окно отвечает «Назначено.». Затем он вводит `4`, `107`:
 
 ```text
 Звонит колокол №1: №107 «Проверить расчёт уплотнений Веры» выполнено: Сергей, +30
 Завершено.
 ```
 
-Но пункт `1` показывает у Сергея прежние 75 опыта. А пункт `3` спокойно назначает Сергею №105 — хотя по правилу №7 у героя может быть только одно активное поручение. Сколько объектов «Сергей #5» в загруженном мире? Кто получил 30 опыта?
+Пункт `1` всё ещё показывает у Сергея 75 опыта. Почему №105 получилось назначить до завершения №107? Сколько объектов «Сергей #5» восстановил такой загрузчик и кто получил 30 опыта?
+
+Для проверки запуском используйте копию снимка из №22. С исправным загрузчиком назначьте №107 Сергею, сохранитесь через `7` и выйдите. Временно замените помощник и его вызов, затем выполните команды из примера. После проверки верните исходный код и положите на место `saves/shift.json` сохранённый снимок из №22.
 
 ![Толпа одинаковых Сергеев в дверях архива, Елена считает их пальцем](/materials/guild-of-heroes/img/lab23/meme-01-many-sergeys.webp)
 
@@ -635,7 +690,7 @@ foreach (QuestData questData in data.Quests) {
 <details>
 <summary>Самопроверка — после своей попытки</summary>
 
-1. Каждый вызов `Hero.Restore` создаёт **нового** героя. Сергей в гильдии — один объект, исполнитель №101 — второй, №102 — третий… Пять поручений Сергея плюс гильдия — шесть объектов с ключом 5. Опыт за №107 получил «Сергей» из поручения №107, а пункт `1` показывает Сергея гильдии. `IsAssigned` сравнивает ссылки — Сергей гильдии ни на что не назначен. Исправление: искать в гильдии — `guild.FindHeroById`. Правило: **создаём один раз, находим много раз**.
+1. Сразу после загрузки есть шесть объектов с ключом 5. Один лежит в гильдии, ещё пять созданы для поручений №101, №102, №103, №106 и №107. При попытке назначить №105 метод `IsAssigned` проверяет ссылку на Сергея из гильдии. Она отличается от ссылки в активном №107, поэтому доска пропускает назначение. Опыт за №107 получает отдельный объект из этого поручения. Верните поиск по `guild.FindHeroById` и передавайте в `FindAssigned` гильдию.
 2. В пункте `2` — шесть поручений: №107 пропал молча, вместе с проверкой расчёта Веры, и никто не узнал почему. Испорти кто-то №106 — `ToExpedition` не нашёл бы его для экспедиции №201 и бросил исключение вне студенческого `try`: загрузка была бы отклонена, но с причиной про экспедицию, а не про настоящую беду. Исправление: убрать `try` из цикла. Правило: **всё или ничего** — загрузка либо полностью удалась, либо мир не меняется, а причина называется точно.
 
 </details>
@@ -646,17 +701,17 @@ foreach (QuestData questData in data.Quests) {
 
 #### 11.1. Журналы экспедиции из снимка
 
-В №22 вы сохранили наблюдения и накладные. Допишите в `ToExpedition` перед `return` два цикла: `expedition.AddObservation(place, text)` для каждого `ObservationData` и `expedition.AddSupply(day, item, quantity, signer)` для каждого `SupplyData`.
+Используйте снимок из №22, в котором сохранены наблюдения и накладные. Допишите в `ToExpedition` перед `return` два цикла: `expedition.AddObservation(place, text)` для каждого `ObservationData` и `expedition.AddSupply(day, item, quantity, signer)` для каждого `SupplyData`.
 
 Проверок писать не нужно — они уже есть в конструкторах `ObservationEntry` и `SupplyEntry` с №16 и бросают `InvalidRecordException`. Загрузчик поймает их тем же `catch`.
 
-Проверьте: после перезапуска пункт `5` показывает 5 наблюдений, 6 поставок и «Всего не дошло: 23».
+Выполните `dotnet run` и выберите пункт `5`. Для экспедиции №201 должно быть 5 наблюдений, 6 поставок и «Всего не дошло: 23». Если списки пусты в самом `shift.json`, проверьте, что `ToExpeditionData` записывает их по шагу 11.1 из №22. Перенесите неполный снимок в отдельную папку и запустите программу с исходным миром. Введите `4`, `106`, `201`, `7`, `0`. При новом запуске пункт `5` покажет журналы из сохранённого файла.
 
 #### 11.2. Одно активное поручение — и в файле тоже
 
 Программа не даёт назначить герою второе поручение (№7). Но в файле можно написать что угодно. Добавьте в `FromData` **после** цикла поручений проверку: для каждого героя гильдии посчитайте поручения в статусе `Assigned` с этим исполнителем; больше одного — `InvalidRecordException` с текстом `Герой #5 назначен сразу на 2 поручения.`
 
-Проверьте пробой на испорченных строках — файлы не нужны:
+Вставьте фрагмент в тело `Run` в `Probe.cs`. Он проверяет изменённые строки JSON в памяти.
 
 ```csharp
 GuildWorld world = WorldSetup.Create();
@@ -664,7 +719,9 @@ string json = SaveStore.ToJson(SaveStore.ToData(world));
 
 string[] broken = {
     "{ \"Version\": 1, ",
+    "{ \"Version\": 1 }",
     json.Replace("\"Role\": \"Маг\"", "\"Role\": \"Повар\""),
+    json.Replace("\"Status\": \"Cancelled\"", "\"Status\": \"9\""),
     json.Replace("\"Status\": \"Cancelled\"", "\"Status\": \"Assigned\"")
 };
 
@@ -674,9 +731,15 @@ foreach (string text in broken) {
 }
 ```
 
-(`string[] broken = { … }` — массив строк из базового курса: три испорченных снимка.)
+В `Program.cs` раскомментируйте `Probe.Run();` и выполните `dotnet run`. Проверьте первые пять строк.
 
-Ожидается три строки: «Снимок повреждён: …», «Снимок отклонён: Герой #2: неизвестная роль «Повар».», «Снимок отклонён: Герой #5 назначен сразу на 2 поручения.» — в исходном мире №106 назначено Сергею, а третья строка «оживила» его отменённое №102.
+1. «Снимок повреждён» из-за оборванного JSON.
+2. «Снимок повреждён» из-за отсутствия обязательных свойств.
+3. «Снимок отклонён: Герой #2: неизвестная роль «Повар».»
+4. «Снимок отклонён: Поручение №102: неизвестный статус «9».»
+5. «Снимок отклонён: Герой #5 назначен сразу на 2 поручения.» В исходном мире №106 уже назначено Сергею, а замена статуса сделала активным и №102.
+
+Выйдите из окна гильдии пунктом `0`, завершите программу, закомментируйте `Probe.Run();` и очистите тело `Run`.
 
 ### 12. Перенос в личный проект
 
@@ -684,7 +747,7 @@ foreach (string text in broken) {
 2. Напишите загрузчик «DTO → объекты»: сначала объекты без ссылок, потом записи и операции, которые ссылаются на них **по номеру** через `FindById`.
 3. Загрузка — «всё или ничего»: `TryLoad` возвращает `false` и причину, а мир заменяется одной строкой после успеха.
 4. При старте своего окна: есть файл — загрузить; испорчен — сообщить и начать с исходных данных.
-5. Испортите свой файл руками тремя способами (оборвите JSON, поставьте несуществующий номер, повторите ключ) и запишите в README, что ответила программа.
+5. Сделайте три учебные копии снимка. Оборвите JSON в первой, укажите несуществующий номер во второй, повторите ключ в третьей. Передайте пути к этим копиям в `TryLoad` вашего проекта из пробы и запишите в README ответы программы.
 
 В README ответьте:
 
@@ -693,7 +756,7 @@ foreach (string text in broken) {
 
 ### 13. Итоговый запуск
 
-`// Probe.Run();` закомментирована. В `saves` лежит снимок из №22.
+В `Program.cs` вызов `Probe.Run();` закомментирован. В `saves/shift.json` должен лежать снимок из №22, где №106 выполнено, №107 открыто и у Сергея 75 опыта. Если уже запускали проверку, верните копию из точки входа.
 
 **Первый запуск.** `dotnet run`, введите: `1`; `3`, `107`, `сергей`; `4`, `107`; `7`; `0`:
 
@@ -759,7 +822,7 @@ foreach (string text in broken) {
 Окно приёма закрыто.
 ```
 
-Те же люди после перезапуска: уровень 3 пережил закрытие программы. В пункте `5` журнал гильдии — три записи: №106 из снимка №22, «Сергей достиг уровня 3» и №107. Дальше запускается окно личного проекта.
+Чтобы дополнительно проверить журнал, запустите проект ещё раз, выберите `5` и выйдите через `0`. В журнале три записи: завершение №106 из снимка №22, «Сергей достиг уровня 3» и завершение №107. После выхода из окна гильдии запускается окно личного проекта.
 
 ### 14. README и Git
 
@@ -794,7 +857,7 @@ git push
 
 У последнего знака их ждали.
 
-![Человек в сером ждёт наших героев](/materials/guild-of-heroes/img/lab23/04-dam-threshold-v2.webp)
+![Артём, Анастасия и Ярослав подходят к тёмному проходу у основания плотины. На камне у входа видна синяя отметка.](/materials/guild-of-heroes/img/lab23/04-dam-threshold-v2.webp)
 
 Человек в сером стоял у тёмной щели в скале. В руке — фонарь, лицо в тени капюшона.
 
@@ -820,7 +883,7 @@ git push
 
 И тогда над долиной в третий раз ударил седьмой колокол.
 
-![Человек в сером показывает путь](/materials/guild-of-heroes/img/lab23/epic-vi-a-grey-guide.webp)
+![Человек в сером показывает проход, Антон передаёт Ярославу ключ. В последнем кадре у входа остаются герои и свежая синяя отметка.](/materials/guild-of-heroes/img/lab23/epic-vi-a-grey-guide-v2.webp)
 
 Вера, догнавшая их у прохода, остановилась, тяжело дыша, и подняла к свету латунный измеритель.
 
@@ -836,7 +899,7 @@ git push
 
 #### Д.1. Ловушка Enum.TryParse
 
-Проверьте в пробе: `Enum.TryParse("2", out QuestStatus s)` и `Enum.TryParse("9", out QuestStatus t)`. Что вернулось и что лежит в `t`? Почему фабрика поручения с таким «статусом» — дыра в проверке? Закройте её: после разбора проверьте `Enum.IsDefined(parsed)`.
+В тело `Run` в `Probe.cs` временно добавьте два вызова `Enum.TryParse` для `"2"` и `"9"`. Для каждого выведите результат разбора, полученное значение и результат `Enum.IsDefined`. В `Program.cs` раскомментируйте `Probe.Run();` и выполните `dotnet run`. Оба разбора успешны, но только у `2` есть имя `Completed`. Какая проверка в `Quest.Restore` отклоняет строку `"2"`? Выйдите через пункт `0`, завершите программу, очистите тело `Run` и закомментируйте `Probe.Run();`.
 
 #### Д.2. Быстрый поиск по ключу
 
@@ -860,7 +923,7 @@ git push
 - `TextArchive.TryRead` — шаг 2;
 - `QuestBoard.RestoreQuest` — шаг 5;
 - `GuildLog.Restore`, `WorldSetup.Connect` — шаг 6;
-- `SaveStore.FromData`, `FindAssigned`, `ToChallenge`, `ToExpedition` — шаг 6; `TryLoad`, `TryLoadText` — шаг 7.
+- `SaveStore.FromData`, `CheckList`, `FindAssigned`, `ToChallenge`, `ToExpedition` и атрибуты DTO — шаг 6; `TryLoad`, `TryLoadText` — шаг 7.
 
 #### SaveStore — после самостоятельного шага
 
@@ -928,6 +991,8 @@ ui.Run();
 | --- | --- |
 | «Снимок загружен» не появляется | Файла нет в `saves` или программа запущена не из папки проекта |
 | `JsonException` роняет программу | `Deserialize` вызван вне `TryLoadText` |
+| Снимок без `Heroes` загружается | Проверьте атрибуты `[JsonRequired]` у списков DTO |
+| `NullReferenceException` при чтении элемента снимка | Проверьте вызовы `CheckList` до обхода списков |
 | «Снимок отклонён: Повтор номера героя #5» | В файле два героя с одним номером — или загрузчик добавляет героев дважды |
 | После загрузки опыт за поручение «теряется» | Исполнитель создан через `Restore`, а не найден в гильдии (ошибка 1) |
 | Колокол молчит после загрузки | Колокол подписан до `world = loaded;` — на старую доску |
@@ -935,5 +1000,5 @@ ui.Run();
 | `AddQuest` не добавляет загруженные поручения | `AddQuest` принимает только открытые — используйте `RestoreQuest` |
 | `CS1628: нельзя использовать out-параметр в лямбде` | В `TryRead` запись идёт в `text` — нужна промежуточная `content` |
 | Загружено, но №106 нет | Поручения загружаются в своём `try` с `continue` (ошибка 2) |
-| «Неизвестный статус «completed»» | `Enum.TryParse` учитывает регистр: в файле должно быть `Completed` |
+| «Неизвестный статус «completed»» или «неизвестный статус «2»» | Сохраните точное имя статуса, например `Completed` |
 | После загрузки уровень 1 при опыте 105 | Фабрика не вычисляет `Level` из опыта |

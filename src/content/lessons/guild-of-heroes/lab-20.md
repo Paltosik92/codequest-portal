@@ -68,7 +68,7 @@ demo: false
 
 ### 1. Второй Сергей не проходит в гильдию
 
-Проверим, что будет, если в программе окажутся два человека с одним именем. Замените тело `Probe.Run`:
+Проверим, что будет, если в программе окажутся два человека с одним именем. В `Probe.cs` замените метод `Run` целиком кодом ниже.
 
 ```csharp
 public static void Run() {
@@ -86,7 +86,7 @@ public static void Run() {
 }
 ```
 
-Включите пробу и запустите:
+В `Program.cs` раскомментируйте `Probe.Run();`, запустите проект и сравните вывод с примером.
 
 ```text
 >>> Проба <<<
@@ -101,9 +101,9 @@ public static void Run() {
 
 Имя — не то, что отличает людей. Подпись «Сергей» — тоже.
 
-Выключите пробу и очистите `Run`.
+Выйдите из окна через пункт `0`, закомментируйте `Probe.Run();` в `Program.cs` и очистите тело `Run` в `Probe.cs`.
 
-### 2. Три способа указать на объект
+### 2. Четыре способа указать на объект
 
 Как вообще можно указать на конкретного героя?
 
@@ -112,11 +112,11 @@ public static void Run() {
 | **Ссылка** | `Hero sergey` — переменная | внутри одного запуска программы | на бумаге, в файле, после перезапуска — ссылки там нет |
 | **Позиция** | `members[4]` | пока список не меняли | после сортировки, удаления, вставки — на месте 4 уже другой |
 | **Имя** | «Сергей» | пока имена уникальны | два Сергея — и уже не ясно, кто |
-| **Ключ** | `Id = 5` | всегда: номер выдают один раз и больше не меняют | — |
+| **Ключ** | `Id = 5` | в пределах гильдии, где номер закреплён за героем | в другой гильдии тот же номер может принадлежать другому герою |
 
-**Ключ** — значение, которое у каждого объекта **своё** и **не меняется**. В жизни это номер паспорта, табельный номер, номер поручения. Наши поручения с №6 так и устроены: №101, №102 — номера, а не названия. Пора дать номера и героям.
+**Ключ** — устойчивое значение, по которому объект можно найти в своей коллекции. В одной гильдии номера героев уникальны, а сортировка состава их не меняет. Две независимые гильдии могут каждая иметь героя №5. Доска с №6 различает поручения по ключам №101, №102 и так далее.
 
-![Ссылка, позиция, имя, ключ: что ломается и когда](/materials/guild-of-heroes/img/lab20/schema-01-reference-position-key.webp)
+![Героя можно указать ссылкой, позицией, именем или ключом. Ключ уникален в пределах гильдии и сохраняется при сортировке.](/materials/guild-of-heroes/img/lab20/schema-01-reference-position-key-v2.webp)
 
 ### 3. Id у героя
 
@@ -126,17 +126,13 @@ public static void Run() {
 public int Id { get; private set; }
 ```
 
-Конструктор `Hero(name, health, training)` получает номер **первым** параметром:
+В заголовке основного конструктора замените `protected Hero(string name, int health, int training)` на `protected Hero(int id, string name, int health, int training)`. Сразу после открывающей скобки вставьте проверку и присваивание. Ниже сохраните строки, которые задают имя, здоровье, уровень, опыт и выучку.
 
 ```csharp
-protected Hero(int id, string name, int health, int training) {
-    if (id < 1) {
-        throw new InvalidRecordException($"Номер героя должен быть положительным, а не {id}.");
-    }
-    Id = id;
-
-    // ... всё прежнее тело: Name, MaxHealth, Health, Level, Experience, Training ...
+if (id < 1) {
+    throw new InvalidRecordException($"Номер героя должен быть положительным, а не {id}.");
 }
+Id = id;
 ```
 
 Неположительный номер — неверные данные, как в №16.
@@ -166,7 +162,7 @@ Hero sergey = new SupportHero(5, "Сергей", 110, 5);
 
 ### 4. Гильдия: ключ уникален, имя — нет
 
-Откройте `Guild.cs`. Три изменения.
+Откройте `Guild.cs`. Обновите поиск, добавление и удаление героев.
 
 **Поиск по ключу** — новый метод:
 
@@ -214,8 +210,6 @@ if (FindHeroById(hero.Id) != null) {
 
 Компилятор подскажет, кто ещё пользовался старыми методами, — это доска. Исправим её в следующем шаге.
 
-![Гильдия: один номер — один герой; одно имя — сколько угодно](/materials/guild-of-heroes/img/lab20/schema-02-find-by-id-and-name.webp)
-
 ### 5. Доска назначает по номеру
 
 Откройте `QuestBoard.cs`. Везде, где герой искался по имени, — теперь по номеру.
@@ -240,7 +234,9 @@ public bool TryAssign(int questId, int heroId) {
 }
 ```
 
-Точно так же — `TryRemoveMember(int heroId)` и `FindActiveQuest(int heroId)` (из №7): параметр `int heroId`, поиск — `_guild.FindHeroById(heroId)`, в конце `TryRemoveMember` — `_guild.RemoveHero(hero.Id)`.
+В приложении А приведён полный метод `TryRemoveMember(int heroId)`. Замените им прежний метод. Он ищет героя по номеру и проверяет ссылки из поручений и экспедиций перед удалением.
+
+Если выполнили самостоятельный шаг 11.2 из №7, замените прежний `FindActiveQuest` версией из приложения А. Иначе добавьте этот метод в `QuestBoard`. Он ищет по номеру героя и возвращает только действующее поручение со статусом `Assigned`.
 
 Доска больше не разбирается с именами вообще. Она получает **ключ** и находит **ссылку**. А как человек назвал героя — забота окна.
 
@@ -297,6 +293,10 @@ if (found.Count > 1) {
         Console.WriteLine("Номер — это число, например 5.");
         return;
     }
+    if (!found.Any(hero => hero.Id == heroId)) {
+        Console.WriteLine("Выберите номер из показанного списка.");
+        return;
+    }
 }
 
 if (_board.TryAssign(questId, heroId)) {
@@ -306,9 +306,11 @@ if (_board.TryAssign(questId, heroId)) {
 }
 ```
 
-Если человек с таким именем один — окно берёт его номер молча. Если несколько — показывает их с номерами и спрашивает. В доску уходит **только номер**.
+Если герой с таким именем один, окно сразу выбирает его номер. Если одноимённых героев несколько, окно показывает список и принимает номер только из него. После проверки в доску передаётся `heroId`.
 
 `out heroId` здесь передаёт **уже объявленную** переменную: `TryParseNumber` перезапишет её, если человек ввёл число.
+
+![По номеру гильдия находит одного героя. При нескольких совпадениях по имени окно принимает номер из показанного списка.](/materials/guild-of-heroes/img/lab20/schema-02-find-by-id-and-name-v2.webp)
 
 ### 7. Сравниватель: состав по опыту
 
@@ -319,8 +321,11 @@ if (_board.TryAssign(questId, heroId)) {
 ```csharp
 public class HeroExperienceComparer : IComparer<Hero> {
     public int Compare(Hero? x, Hero? y) {
-        if (x == null || y == null) {
-            return 0;
+        if (x == null) {
+            return y == null ? 0 : 1;
+        }
+        if (y == null) {
+            return -1;
         }
 
         int byExperience = y.Experience.CompareTo(x.Experience);
@@ -346,7 +351,7 @@ public class HeroExperienceComparer : IComparer<Hero> {
 - `y.Experience.CompareTo(x.Experience)` — **наоборот** (`y` с `x`), чтобы больший опыт шёл первым;
 - при равном опыте — по **ключу** `Id`: порядок всегда однозначный, и при каждом запуске одинаковый.
 
-Параметры `Hero?` — так `IComparer` объявлен в .NET с учётом `null`. В нашем составе `null` не бывает, но проверка обязательна.
+Параметры `Hero?` допускают `null`. Пустую ссылку ставим после любого героя, а при сравнении двух пустых ссылок возвращаем 0.
 
 Теперь `ShowMembers`:
 
@@ -411,11 +416,11 @@ private void ShowMembers() {
 
 — Нехватка, — сказала Елена, глядя на Антона. — Остановки подачи. Пропавшие уплотнения. И договор, который всё это «решает». На тридцать лет.
 
-![Корешки распоряжений с печатью канцелярии рядом с договором «30 лет»](/materials/guild-of-heroes/img/lab20/02-thirty-years.webp)
+![На корешке красный штемпель канцелярии, а на тридцатилетнем договоре золотая печать.](/materials/guild-of-heroes/img/lab20/02-thirty-years-v2.webp)
 
 ### 8. Проба: два Сергея — два человека
 
-Вернёмся к пробе из шага 1 — теперь с номерами. Замените тело `Probe.Run`:
+Вернёмся к пробе из шага 1, теперь с номерами. В `Probe.cs` замените метод `Run` целиком.
 
 ```csharp
 public static void Run() {
@@ -438,7 +443,7 @@ public static void Run() {
 }
 ```
 
-Запустите:
+В `Program.cs` раскомментируйте `Probe.Run();`, запустите проект и сравните вывод с примером.
 
 ```text
 >>> Проба <<<
@@ -450,11 +455,24 @@ public static void Run() {
 Мастер и курьер — один человек: False
 ```
 
-Имя одно — людей два. Номер один — человек один. А `==` по-прежнему сравнивает **ссылки** (№7): внутри программы это самый точный ответ на вопрос «тот же ли это объект». Ключ нужен там, где ссылки нет: на бумаге, в окне, а скоро — в файле (№22).
+В одной гильдии два героя могут носить одинаковое имя, а поиск по номеру однозначно находит героя. Выражение `byId == courier` проверяет, что найденная ссылка ведёт к тому же объекту (№7). Ключ можно записать на бумаге или сохранить в файле (№22).
 
-Сергей Лесной — свидетель, а не член гильдии: в мир (`WorldSetup`) он не добавляется. Мы проверили его только на учебной гильдии.
+Проверьте выбор в окне. Завершите первый запуск пунктом `0`, затем добавьте фрагмент ниже в конец тела `Run`. Он открывает окно с учебной гильдией и одним поручением.
 
-Выключите пробу и очистите `Run`.
+```csharp
+trialGuild.AddHero(new Warrior(1, "Ярослав", 100, 5));
+QuestBoard trialBoard = new QuestBoard(trialGuild);
+trialBoard.AddQuest(new Quest(1, "Учебное дело", 100, 10));
+
+GuildConsole trialWindow = new GuildConsole(trialGuild, trialBoard, new GuildLog());
+trialWindow.Run();
+Quest? assigned = trialBoard.FindQuest(1);
+Console.WriteLine($"Номер исполнителя: {assigned?.AssignedHero?.Id}");
+```
+
+Запустите проект. В учебном окне введите `3`, `1`, `Сергей`, `1`. Окно покажет Сергеев `#5` и `#6`, затем отклонит номер Ярослава. Повторите ввод с номером `6`: `3`, `1`, `Сергей`, `6`. Окно сообщит «Назначено.». Введите `0` в учебном окне и найдите строку «Номер исполнителя: 6».
+
+После пробы откроется обычное окно гильдии из `WorldSetup`. Сергей Лесной участвует в проверке только как герой учебной гильдии. Выйдите из обычного окна через `0`, закомментируйте `Probe.Run();` и очистите тело `Run`.
 
 ### 9. Трассировка: предскажите вывод
 
@@ -483,7 +501,7 @@ Console.WriteLine(traceGuild.GetMembers()[0].Id);
 
 1. Запишите в README все семь строк вывода.
 2. Объясните последнюю строку: почему после сортировки первым в гильдии остался №7?
-3. Вставьте фрагмент в `Probe.Run`, запустите, сравните.
+3. Вставьте фрагмент в тело `Run` в `Probe.cs`. Раскомментируйте `Probe.Run();` в `Program.cs`, запустите проект и сравните вывод с прогнозом.
 
 <details>
 <summary>Самопроверка — после запуска</summary>
@@ -502,7 +520,7 @@ True
 
 </details>
 
-Выключите пробу и очистите `Run`.
+Выйдите из окна через пункт `0`, закомментируйте `Probe.Run();` и очистите тело `Run`.
 
 ### 10. Найдите две ошибки
 
@@ -533,7 +551,7 @@ Hero sergey = new SupportHero(4, "Сергей", 110, 5);
 
 </details>
 
-![Позиция в списке и номер героя — разные вещи](/materials/guild-of-heroes/img/lab20/meme-02-position-is-not-id.webp)
+![Первым идёт Сергей с номером #5. Номер #1 принадлежит Ярославу.](/materials/guild-of-heroes/img/lab20/meme-02-position-is-not-id-v2.webp)
 
 ### 11. Самостоятельный шаг
 
@@ -643,7 +661,7 @@ git push
 
 Совет загудел. Нина поднялась со своего места.
 
-![Концессия и седьмой колокол](/materials/guild-of-heroes/img/lab20/epic-v-concession-bell.webp)
+![В зале совета Елена показывает договор с золотой печатью. На корешках, принесённых курьером, печати красные.](/materials/guild-of-heroes/img/lab20/epic-v-concession-bell-v2.webp)
 
 И в этот момент Анастасия, сидевшая у окна, замерла.
 
@@ -687,22 +705,7 @@ git push
 
 #### Hero.cs — изменённое
 
-```csharp
-public int Id { get; private set; }
-
-protected Hero(int id, string name, int health, int training) {
-    if (id < 1) {
-        throw new InvalidRecordException($"Номер героя должен быть положительным, а не {id}.");
-    }
-    Id = id;
-
-    // ... Name, MaxHealth, Health, Level, Experience, Training — без изменений ...
-}
-
-// конструктор Hero(string name, int health) удалён
-```
-
-Наследники: `Warrior(int id, string name, int health, int training) : base(id, name, health, training)` — так же `Mage`, `Ranger`, `SupportHero`.
+Свойство `Id` и правки конструктора приведены в шаге 3. В `Warrior`, `Mage`, `Ranger` и `SupportHero` первый аргумент конструктора — `id`, который передаётся в `base(id, name, health, training)`.
 
 #### Guild.cs — изменённое
 
@@ -752,14 +755,42 @@ public bool RemoveHero(int id) {
 #### QuestBoard.cs — изменённое
 
 ```csharp
-public bool TryAssign(int questId, int heroId) { /* шаг 5 */ }
+public bool TryAssign(int questId, int heroId) {
+    Quest? quest = FindQuest(questId);
+    if (quest == null) {
+        return false;
+    }
+
+    Hero? hero = _guild.FindHeroById(heroId);
+    if (hero == null) {
+        return false;
+    }
+
+    if (IsAssigned(hero)) {
+        return false;
+    }
+
+    return quest.TryAssign(hero);
+}
 
 public bool TryRemoveMember(int heroId) {
     Hero? hero = _guild.FindHeroById(heroId);
     if (hero == null) {
         return false;
     }
-    // ... проверки поручений и экспедиций без изменений ...
+
+    foreach (Quest quest in _quests) {
+        if (quest.AssignedHero == hero) {
+            return false;
+        }
+    }
+
+    foreach (Expedition expedition in _expeditions) {
+        if (expedition.HasMember(hero)) {
+            return false;
+        }
+    }
+
     return _guild.RemoveHero(hero.Id);
 }
 
@@ -768,7 +799,13 @@ public Quest? FindActiveQuest(int heroId) {
     if (hero == null) {
         return null;
     }
-    // ... цикл без изменений ...
+
+    foreach (Quest quest in _quests) {
+        if (quest.Status == QuestStatus.Assigned && quest.AssignedHero == hero) {
+            return quest;
+        }
+    }
+    return null;
 }
 ```
 
@@ -797,9 +834,10 @@ if (AssignedHero != null) {
 | «Нет конструктора с 3 аргументами» | Наследник или `WorldSetup` создаёт героя без номера |
 | `FindHeroByName` не найден | Так и задумано: теперь `FindHeroById` и `FindHeroesByName` |
 | В составе четыре героя | Два героя с одним номером: второго `AddHero` отклонил |
-| Поручения истории «открыто» | В `WorldSetup.TryAssign` номер, которого нет в гильдии |
+| Поручения истории «открыто» | В `WorldSetup.Create` передан в `board.TryAssign` номер, которого нет в гильдии |
 | Назначение по имени уходит не тому | В доску передаётся позиция в списке, а не `Id` |
+| Окно принимает номер героя с другим именем | В `AssignQuest` проверьте, что введённый номер есть среди `found` |
 | Порядок в составе гильдии «сломался» после показа | Сортируется не копия, а внутренний список |
 | Сортировка по опыту в обратную сторону | В `Compare` нужно `y.Experience.CompareTo(x.Experience)` |
 | Герои с равным опытом «прыгают» между запусками | Нет второго ключа — добавьте сравнение по `Id` |
-| Предупреждение о `null` в `Compare` | Параметры `Hero?` требуют проверки на `null` |
+| В `Compare` пустая ссылка равна любому герою | Проверьте отдельные ветки для `x == null` и `y == null` |

@@ -40,7 +40,7 @@ demo: false
 - избавите доску от двух копий одной проверки: завершение с экспедицией и с составом пойдут через один метод;
 - напишете `RouteService` — сервис, который знает порядок этапов и собирает состав из номеров героев;
 - дадите человеку у окна самому выбирать состав на каждое испытание;
-- проверите, что маршрут, пройденный наполовину, переживает сохранение и перезапуск.
+- проверите, что сохранённый маршрут продолжается после перезапуска.
 
 **Результат:** пункт `8 Маршрут` ведёт команду к седьмой тяге. Можно пройти завал, сохраниться, закрыть программу — и после перезапуска продолжить с печати. Когда пройдены все три этапа, окно печатает итог маршрута.
 
@@ -54,6 +54,14 @@ demo: false
 - `SelectionService` из №17 и `ReportService` из №19 живут в `Services`;
 - `Probe.cs`, строка `// Probe.Run();` и личный проект в своей папке.
 
+Сохраните снимок версии 1 из №23 для итогового запуска. Если копии `saves/lesson23-v1.json` ещё нет, проверьте, что в `saves/shift.json` указано `"Version": 1`, и выполните в Git Bash из папки проекта:
+
+```bash
+cp saves/shift.json saves/lesson23-v1.json
+```
+
+Первая проба и проверка автосохранения работают независимо от этой копии. В шаге 13 вы восстановите её перед двумя последовательными запусками.
+
 ---
 
 ## Обязательная часть
@@ -62,7 +70,7 @@ demo: false
 
 Вспомним №17. Правило допуска канцелярии — «здоровье ≥ 100 и опыт ≥ 20» — не пропустило Анастасию. Антон сказал тогда: «Седьмая тяга давно не используется». Проверим, что было бы, если бы правило осталось.
 
-Замените тело `Probe.Run`:
+В `Probe.cs` замените метод `Run` целиком кодом ниже.
 
 ```csharp
 public static void Run() {
@@ -87,7 +95,7 @@ public static void Run() {
 }
 ```
 
-Включите пробу и запустите:
+В `Program.cs` раскомментируйте `Probe.Run();`, выполните `dotnet run` и сравните вывод с примером.
 
 ```text
 >>> Проба <<<
@@ -100,7 +108,7 @@ public static void Run() {
 
 Учебные экспедиции №900 и №901 мы не регистрировали на доске — они нужны только чтобы посчитать вклад. Запомните этот приём: он пригодится в шаге 4.
 
-Выключите пробу и очистите `Run`.
+Выйдите из окна гильдии через `0` и завершите программу. В `Program.cs` закомментируйте `Probe.Run();`, в `Probe.cs` очистите тело `Run`.
 
 ### 2. Маршрут в мире
 
@@ -131,7 +139,7 @@ board.TryAssign(303, 3);
 public const int CurrentVersion = 2;
 ```
 
-Старый снимок теперь будет отклонён с понятной причиной — и программа начнёт с нового мира, где маршрут есть.
+Старый снимок будет отклонён с указанием версии, и программа начнёт с мира, в котором есть маршрут. Код в `Program.cs` уже умеет выбрать исходный мир после отказа загрузки.
 
 ### 3. Одна проверка вклада на два случая
 
@@ -143,6 +151,10 @@ public const int CurrentVersion = 2;
 
 ```csharp
 public bool TryCompleteWithChallenge(int questId, int expeditionId) {
+    if (RouteService.IsStage(questId)) {
+        return false;
+    }
+
     Expedition? expedition = FindExpedition(expeditionId);
     if (expedition == null) {
         return false;
@@ -150,32 +162,52 @@ public bool TryCompleteWithChallenge(int questId, int expeditionId) {
     if (!expedition.HasQuest(questId)) {
         return false;
     }
-    return TryCompleteWithTeam(questId, expedition);
+    return TryCompleteWithTeam(questId, expedition, out _);
 }
 
-public bool TryCompleteWithTeam(int questId, Expedition team) {
+internal bool TryCompleteWithTeam(int questId, Expedition team, out string reason) {
     Quest? quest = FindQuest(questId);
-    if (quest == null) {
+    if (quest == null || quest.Challenge == null) {
+        reason = "поручение с испытанием не найдено.";
         return false;
     }
-
-    Challenge? challenge = quest.Challenge;
-    if (challenge == null) {
-        return false;
-    }
+    Challenge challenge = quest.Challenge;
     if (team.TotalContribution(challenge) < challenge.Difficulty) {
+        reason = "вклада не хватает.";
         return false;
     }
 
     bool completed = quest.TryComplete();
     if (completed) {
         RaiseCompleted(quest);
+        reason = "";
+        return true;
     }
-    return completed;
+
+    Hero? lead = quest.AssignedHero;
+    int minimumHealth = Math.Max(1, quest.MinHealth);
+    if (quest.Status != QuestStatus.Assigned || lead == null) {
+        reason = "поручение должно быть назначено.";
+    } else if (lead.Health < minimumHealth) {
+        reason = $"здоровье ведущего {lead.Name} — {lead.Health}, нужно хотя бы {minimumHealth}.";
+    } else {
+        reason = $"ведущий {lead.Name} не может получить награду за поручение.";
+    }
+    return false;
 }
 ```
 
-`TryCompleteWithChallenge` теперь делает только своё — находит зарегистрированную экспедицию и проверяет, что поручение в её списке, — а всё остальное **поручает** `TryCompleteWithTeam`. Пункт `4` окна работает как раньше: проверьте `4`, `106`, `201`.
+`TryCompleteWithChallenge` принимает обычные поручения из зарегистрированной экспедиции. Для проверки вклада и завершения он вызывает `TryCompleteWithTeam`. Пометка `internal` оставляет этот метод доступным внутри проекта. `out _` означает, что обычное завершение берёт только результат `true` или `false`. Окно маршрута выведет точную причину из `reason`.
+
+В начале существующего метода `QuestBoard.TryCancel` добавьте проверку:
+
+```csharp
+if (RouteService.IsStage(questId)) {
+    return false;
+}
+```
+
+Остальные строки метода сохраняют прежнее поведение, включая вызов события отмены. Теперь нельзя отменить №301–303 или завершить их через зарегистрированную экспедицию. `RouteService.IsStage` появится в следующем шаге. После его добавления проверьте обычное завершение командой `4`, `106`, `201` и выйдите через `0`.
 
 Колокол и журнал гильдии подписаны на `QuestCompleted` — значит, они услышат и завершение этапа маршрута. Ни строчки для этого писать не нужно: так работают события (№18).
 
@@ -189,10 +221,10 @@ using GuildOfHeroes.Models;
 namespace GuildOfHeroes.Services;
 
 public class RouteService {
+    private static readonly int[] StageIds = { 301, 302, 303 };
     private readonly Guild _guild;
     private readonly QuestBoard _board;
     private readonly GuildLog _log;
-    private readonly List<int> _stageIds = new List<int> { 301, 302, 303 };
 
     public RouteService(Guild guild, QuestBoard board, GuildLog log) {
         _guild = guild;
@@ -200,15 +232,33 @@ public class RouteService {
         _log = log;
     }
 
-    public List<Quest> GetStages() {
+    public static bool IsStage(int questId) {
+        return StageIds.Contains(questId);
+    }
+
+    public static List<Quest> GetStages(QuestBoard board) {
         List<Quest> stages = new List<Quest>();
-        foreach (int stageId in _stageIds) {
-            Quest? stage = _board.FindQuest(stageId);
-            if (stage != null) {
-                stages.Add(stage);
+        bool unfinished = false;
+        foreach (int stageId in StageIds) {
+            Quest? stage = board.FindQuest(stageId);
+            if (stage == null) {
+                throw new InvalidRecordException($"В маршруте нет этапа №{stageId}.");
             }
+            if ((stage.Status != QuestStatus.Assigned && stage.Status != QuestStatus.Completed) ||
+                stage.AssignedHero == null || stage.Challenge == null) {
+                throw new InvalidRecordException($"У этапа №{stageId} неверный статус, ведущий или испытание.");
+            }
+            if (stage.Status == QuestStatus.Completed && unfinished) {
+                throw new InvalidRecordException($"Этап №{stageId} выполнен раньше предыдущего.");
+            }
+            unfinished = stage.Status != QuestStatus.Completed;
+            stages.Add(stage);
         }
         return stages;
+    }
+
+    public List<Quest> GetStages() {
+        return GetStages(_board);
     }
 
     public Quest? FindNextStage() {
@@ -241,11 +291,17 @@ public class RouteService {
 }
 ```
 
-`new List<int> { 301, 302, 303 }` — список, заполненный сразу при создании: значения в фигурных скобках через запятую.
+В `StageIds` записан порядок этапов, а `IsStage` отвечает, принадлежит ли номер маршруту. В `SaveStore.FromData` после восстановления всех поручений и проверки одного активного поручения на героя, если вы её добавили в №23, вставьте строку перед циклом экспедиций:
+
+```csharp
+_ = RouteService.GetStages(board);
+```
+
+Здесь нужен сам факт успешной проверки. Метод найдёт все три этапа, проверит статус, ведущего, испытание и отсутствие выполненного этапа после невыполненного. При ошибке существующий `TryLoadText` из №23 отклонит снимок целиком.
 
 Что здесь от прошлых работ:
 
-- **`GetStages`** — этапы **по номерам** (№20), в порядке маршрута, а не в порядке доски. Сервис хранит ключи, а объекты каждый раз находит на доске: так он увидит и загруженные из снимка поручения.
+- **`GetStages`** ищет этапы на доске по номерам из `StageIds`. После загрузки сервис увидит реальные объекты из восстановленного мира.
 - **`FindNextStage`** — первый невыполненный этап. Порядок маршрута — в одном месте.
 - **`BuildTeam`** — состав из номеров. Каждый вызов создаёт **новую** экспедицию — как в пробе шага 1: состав на завал не должен перетечь в состав на печать. Повтор номера `AddMember` отклонит сам (№8). Несуществующий номер — **неверные данные** (№16): исключение.
 - **`Describe`** — строка для человека: LINQ-проекция (№19) каждого участника в «имя вклад» и итог. Участники — `IContributor` (№14): сервису всё равно, герой это или насос.
@@ -255,19 +311,25 @@ public class RouteService {
 Добавьте в `RouteService` главный метод:
 
 ```csharp
-public bool TryPass(int stageId, Expedition team) {
+public bool TryPass(int stageId, Expedition team, out string reason) {
     Quest? next = FindNextStage();
     if (next == null || next.Id != stageId) {
+        reason = "сейчас можно пройти только следующий этап маршрута.";
         return false;
     }
 
     Hero? lead = next.AssignedHero;
     Challenge? challenge = next.Challenge;
-    if (lead == null || challenge == null || !team.HasMember(lead)) {
+    if (lead == null || challenge == null) {
+        reason = "у этапа отсутствует ведущий или испытание.";
+        return false;
+    }
+    if (!team.HasMember(lead)) {
+        reason = $"добавьте в состав ведущего №{lead.Id} ({lead.Name}).";
         return false;
     }
 
-    bool passed = _board.TryCompleteWithTeam(stageId, team);
+    bool passed = _board.TryCompleteWithTeam(stageId, team, out reason);
 
     string result = "не пройден";
     if (passed) {
@@ -278,13 +340,13 @@ public bool TryPass(int stageId, Expedition team) {
 }
 ```
 
-Три **предметных** отказа — `false`, как у всех `Try`-методов с №6:
+Сервис передаёт причину отказа в `reason`:
 
-1. этап не тот, что следующий по маршруту;
-2. ведущего этапа нет в составе — «Ярослав ведёт завал» значит, что Ярослав там;
-3. вклада не хватает — это решает доска в `TryCompleteWithTeam`.
+1. Сейчас очередь другого этапа.
+2. В составе нет ведущего текущего этапа.
+3. Доска отклонила попытку, например из-за нехватки вклада или здоровья ведущего.
 
-Каждая **настоящая** попытка — дошедшая до проверки вклада — записывается в журнал гильдии, удачная или нет. Добавьте в `GuildLog`:
+Каждая попытка, которую сервис передал доске, записывается в журнал гильдии. Добавьте в `GuildLog`:
 
 ```csharp
 public void RecordRoute(string line) {
@@ -292,11 +354,11 @@ public void RecordRoute(string line) {
 }
 ```
 
-Удачная попытка оставит в журнале две строки: эту — от сервиса маршрута, и строку о выполнении — от события доски. Первая говорит, **кто и сколько** вложил, вторая — **кто получил** награду.
+После успеха в журнале будет строка о выполнении поручения и строка с вкладом команды. Если ведущий получил новый уровень, журнал добавит ещё одну строку по событию `LeveledUp`.
 
-![Этап маршрута: номера → BuildTeam → TryPass: порядок, ведущий, вклад → событие и журнал](/materials/guild-of-heroes/img/lab24/schema-01-route-stage.webp)
+![По номерам BuildTeam собирает команду. TryPass проверяет порядок и ведущего, затем доска проверяет вклад и завершает этап.](/materials/guild-of-heroes/img/lab24/schema-01-route-stage-v2.webp)
 
-![TryPass: ранний отказ без записи, неудачная попытка с RecordRoute, успешный этап с событием и записью](/materials/guild-of-heroes/img/lab24/schema-04-try-pass-outcomes.webp)
+![Отказ до обращения к доске не записывается в журнал. Попытка на доске даёт результат и запись, а успех также вызывает событие завершения.](/materials/guild-of-heroes/img/lab24/schema-04-try-pass-outcomes-v2.webp)
 
 ---
 
@@ -334,70 +396,81 @@ public void RecordRoute(string line) {
 2. В строке меню — `8 Маршрут`, в `HandleChoice` — `case "8": RunRoute(); break;`.
 3. Добавьте поле `private readonly RouteService _route;` и в конструкторе — `_route = new RouteService(world.Guild, world.Board, world.Log);`.
 
+В методах `CompleteQuest` и `CancelQuest` после успешного разбора номера `questId` вставьте одну и ту же проверку. В `CompleteQuest` она стоит перед `Quest? quest = _board.FindQuest(questId);`, в `CancelQuest` — перед `if (_board.TryCancel(questId))`.
+
+```csharp
+if (RouteService.IsStage(questId)) {
+    Console.WriteLine("Этапы проходятся через пункт 8 «Маршрут».");
+    return;
+}
+```
+
+Окно подсказывает нужный пункт, а доска защищает операции даже при вызове из другого места.
+
 Сервис маршрута создаёт окно: ему нужен тот мир, с которым окно работает, — загруженный или исходный.
 
 И сам метод:
 
 ```csharp
 private void RunRoute() {
-    List<Quest> stages = _route.GetStages();
-    foreach (Quest stage in stages) {
-        Console.WriteLine(stage.GetInfo());
-    }
-
-    Quest? next = _route.FindNextStage();
-    if (next == null) {
-        Console.WriteLine("Маршрут пройден.");
-        return;
-    }
-
-    Challenge? challenge = next.Challenge;
-    if (challenge == null) {
-        return;
-    }
-    Console.WriteLine($"Следующий этап: №{next.Id}, испытание {challenge.GetKindText()}, сложность {challenge.Difficulty}");
-
-    string? teamText = ReadInput("Состав (номера героев через пробел): ");
-    if (teamText == null) {
-        _isRunning = false;
-        return;
-    }
-
-    List<int> heroIds = new List<int>();
-    foreach (string part in teamText.Split(' ', StringSplitOptions.RemoveEmptyEntries)) {
-        if (!TryParseNumber(part, out int heroId)) {
-            Console.WriteLine($"«{part}» — не номер героя.");
+    try {
+        List<Quest> stages = _route.GetStages();
+        Quest? next = _route.FindNextStage();
+        if (next == null) {
+            Console.WriteLine("Маршрут пройден.");
             return;
         }
-        heroIds.Add(heroId);
-    }
 
-    try {
+        foreach (Quest stage in stages) {
+            Console.WriteLine(stage.GetInfo());
+        }
+
+        Challenge challenge = next.Challenge ??
+            throw new InvalidRecordException($"У этапа №{next.Id} нет испытания.");
+        Console.WriteLine($"Следующий этап: №{next.Id}, испытание {challenge.GetKindText()}, сложность {challenge.Difficulty}");
+
+        string? teamText = ReadInput("Состав (номера героев через пробел): ");
+        if (teamText == null) {
+            _isRunning = false;
+            return;
+        }
+
+        List<int> heroIds = new List<int>();
+        foreach (string part in teamText.Split(' ', StringSplitOptions.RemoveEmptyEntries)) {
+            if (!TryParseNumber(part, out int heroId)) {
+                Console.WriteLine($"«{part}» — не номер героя.");
+                return;
+            }
+            heroIds.Add(heroId);
+        }
+
         Expedition team = _route.BuildTeam(next.Id, heroIds);
         Console.WriteLine($"Вклад: {_route.Describe(team, challenge)}");
 
-        if (_route.TryPass(next.Id, team)) {
+        if (_route.TryPass(next.Id, team, out string reason)) {
             Console.WriteLine("Этап пройден.");
         } else {
-            Console.WriteLine("Этап не пройден: вклада не хватает или исполнитель этапа не в составе.");
+            Console.WriteLine($"Этап не пройден: {reason}");
         }
     } catch (InvalidRecordException ex) {
-        Console.WriteLine($"Состав отклонён: {ex.Message}");
+        Console.WriteLine($"Маршрут недоступен: {ex.Message}");
     }
 }
 ```
 
 **`Split(' ', StringSplitOptions.RemoveEmptyEntries)`** — разрезать строку по пробелам и выбросить пустые куски: `"1  4 "` → `"1"`, `"4"`. Каждый кусок проходит через `TryParseNumber` (№9, №20) — форма ввода проверяется в окне. А существует ли такой герой — смысл — проверяет сервис и сообщает исключением. Граница из №9 и №16 на месте.
 
-Окно не знает ни порядка этапов, ни правила ведущего, ни как считается вклад. Оно спрашивает, показывает и передаёт номера.
+Окно получает следующий этап от сервиса, передаёт выбранный состав и показывает причину отказа, если этап остановился.
 
-Запустите (если в `saves` лежит снимок прошлых работ, программа сообщит, что его версия устарела, — так и задумано). Выберите `8`, введите `1 4`:
+Выполните `dotnet run`. Если в `saves` лежит снимок из №23, программа отклонит его по номеру версии. На исходном мире выберите `8` и введите `1 4`.
 
 ```text
 Вклад: Ярослав 10, Александр 12 — итого 22 из 20
 Звонит колокол №1: №301 «Разобрать завал у седьмой тяги» выполнено: Ярослав, +40
 Этап пройден.
 ```
+
+Выйдите через пункт `0` и завершите программу.
 
 ### 7. Итог маршрута
 
@@ -416,7 +489,7 @@ public static int CountPassed(List<Quest> stages) {
 }
 ```
 
-В `RunRoute` замените ветку `next == null`:
+В `RunRoute` замените ветку `next == null` кодом ниже. Список этапов для незавершённого маршрута печатается после этой ветки, а для завершённого — один раз внутри итогового отчёта.
 
 ```csharp
 if (next == null) {
@@ -429,9 +502,9 @@ if (next == null) {
 }
 ```
 
-### 8. Половина маршрута переживает перезапуск
+### 8. Маршрут продолжается после загрузки
 
-Главная проверка работы: маршрут, пройденный наполовину, сохраняется и продолжается после загрузки. Ничего нового писать для этого не нужно — этапы маршрута обычные поручения, а их сохранение и загрузку мы сделали в №22–23. Убедимся. Замените тело `Probe.Run`:
+Проверьте, что после первого этапа можно сохранить состояние и восстановить его из JSON. Эта проба работает в памяти. Настоящий перезапуск с файлом будет в шаге 13. В `Probe.cs` замените метод `Run` целиком кодом ниже.
 
 ```csharp
 public static void Run() {
@@ -439,7 +512,10 @@ public static void Run() {
 
     GuildWorld world = WorldSetup.Create();
     RouteService route = new RouteService(world.Guild, world.Board, world.Log);
-    route.TryPass(301, route.BuildTeam(301, new List<int> { 1, 4 }));
+    if (!route.TryPass(301, route.BuildTeam(301, new List<int> { 1, 4 }), out string passReason)) {
+        Console.WriteLine(passReason);
+        return;
+    }
 
     string json = SaveStore.ToJson(SaveStore.ToData(world));
     if (!SaveStore.TryLoadText(json, out GuildWorld? copy, out string error) || copy == null) {
@@ -451,23 +527,31 @@ public static void Run() {
     Console.WriteLine($"Следующий этап в копии: №{copyRoute.FindNextStage()?.Id}");
     Console.WriteLine($"Опыт Ярослава в копии: {copy.Guild.FindHeroById(1)?.Experience}");
     Console.WriteLine($"Записей в журнале копии: {copy.Log.GetLines().Count}");
+
+    SaveData incomplete = SaveStore.ToData(world);
+    incomplete.Quests.RemoveAll(quest => quest.Id == 303);
+    bool loaded = SaveStore.TryLoadText(SaveStore.ToJson(incomplete), out _, out string loadError);
+    Console.WriteLine($"Неполный маршрут загружен: {loaded}");
+    Console.WriteLine(loadError);
 }
 ```
 
-Запустите:
+Убедитесь, что в `Probe.cs` подключено `using GuildOfHeroes.Services.Dto;` из №22. В `Program.cs` раскомментируйте `Probe.Run();`, выполните `dotnet run` и сравните первые строки с примером.
 
 ```text
 >>> Проба <<<
 Следующий этап в копии: №302
 Опыт Ярослава в копии: 55
 Записей в журнале копии: 3
+Неполный маршрут загружен: False
+Снимок отклонён: В маршруте нет этапа №303.
 ```
 
 Ярослав: 15 + 40 = 55 — второй уровень. Три записи журнала: «Ярослав достиг уровня 2», выполнение №301 и строка этапа с вкладами. Колокол в пробе не звонил: его подписывает только `Program` (№21).
 
-Выключите пробу и очистите `Run`.
+Выйдите из окна гильдии через `0` и завершите программу. В `Program.cs` закомментируйте `Probe.Run();`, в `Probe.cs` очистите тело `Run`.
 
-![Маршрут через перезапуск: 301 выполнено → снимок → загрузка → следующий этап 302](/materials/guild-of-heroes/img/lab24/schema-02-route-across-restart.webp)
+![Снимок версии 1 отклоняется. После этапа №301 сохраняется версия 2, и при новом запуске маршрут продолжается с №302.](/materials/guild-of-heroes/img/lab24/schema-02-route-across-restart-v2.webp)
 
 ### 9. Трассировка: предскажите вывод
 
@@ -486,13 +570,13 @@ Console.WriteLine(route.BuildTeam(302, new List<int> { 2, 1, 3, 4 }).TotalContri
 Console.WriteLine(route.BuildTeam(302, new List<int> { 1, 3, 4, 5 }).TotalContribution(seal));
 Console.WriteLine(route.BuildTeam(303, new List<int> { 3, 3, 1 }).TotalContribution(height));
 Console.WriteLine(route.FindNextStage()?.Id);
-Console.WriteLine(route.TryPass(302, route.BuildTeam(302, new List<int> { 2, 5 })));
+Console.WriteLine(route.TryPass(302, route.BuildTeam(302, new List<int> { 2, 5 }), out _));
 Console.WriteLine(world.Log.GetLines().Count);
 ```
 
 1. Запишите в README все восемь строк вывода.
 2. Объясните седьмую строку: состав «2 5» на печати даёт 17 из 15 — почему всё-таки `False`?
-3. Вставьте фрагмент в `Probe.Run`, запустите, сравните.
+3. Вставьте фрагмент в тело `Run` в `Probe.cs`. В `Program.cs` раскомментируйте `Probe.Run();`, выполните `dotnet run` и сравните первые восемь строк с прогнозом.
 
 <details>
 <summary>Самопроверка — после запуска</summary>
@@ -512,22 +596,23 @@ False
 
 </details>
 
-Выключите пробу и очистите `Run`.
+Выйдите из окна гильдии через `0` и завершите программу. В `Program.cs` закомментируйте `Probe.Run();`, в `Probe.cs` очистите тело `Run`.
 
 ### 10. Найдите две ошибки
 
 #### Ошибка 1. Сигнал раньше воды
 
-Студент решил, что проверка порядка «лишняя», и начал `TryPass` сразу с поиска этапа:
+Студент заменил начало `TryPass` перед строкой `Hero? lead = next.AssignedHero;` этим кодом:
 
 ```csharp
 Quest? next = _board.FindQuest(stageId);
 if (next == null) {
+    reason = $"этап №{stageId} не найден.";
     return false;
 }
 ```
 
-Дальше — всё как в шаге 5. Но `RunRoute` у него спрашивает номер этапа у человека. Человек вводит `303`, состав `3 5` — и колокол звонит: «№303 «Подать сигнал в посёлок» выполнено». Внизу открывают каналы и ждут воды. А тяга ещё заперта: завал не разобран, печать не прочитана.
+Дальше он оставил код из шага 5. В пробе исходного мира вызвал `route.TryPass(303, route.BuildTeam(303, new List<int> { 3, 5 }), out _)` и получил `True`. Внизу открывают каналы и ждут воды. Завал при этом ещё лежит, а печать заперта.
 
 Почему программа это позволила? Где должно жить правило порядка — в окне, в доске или в сервисе маршрута?
 
@@ -557,7 +642,7 @@ public Expedition BuildTeam(int stageId, List<int> heroIds) {
 <details>
 <summary>Самопроверка — после своей попытки</summary>
 
-1. Без проверки `FindNextStage` сервис принимает любой этап с подходящим вкладом. Окно спросило номер — человек ввёл не тот. Правило порядка — правило **маршрута**: оно живёт в `RouteService`, в одном месте. Окно может подсказать следующий этап, но не обязано его охранять. Доска о маршруте не знает вовсе — для неё №301–303 обычные поручения.
+1. Без проверки `FindNextStage` сервис принимает любой этап с подходящим вкладом. Правило порядка живёт в `RouteService`. Доска распознаёт номера маршрута через `IsStage` и закрывает для них обычную отмену и завершение через экспедицию.
 2. `_team` — один объект на все попытки: участники копятся. На высоте в составе Ярослав, Александр, Анастасия, Сергей и Артём: 2 + 3 + 3 + 5 + 8 = 21 из 10. Исправление: новая экспедиция в каждом `BuildTeam`. Тот же урок, что в №4 («мир внутри цикла») и №9, только наоборот: здесь объект должен быть **новым** каждый раз.
 
 </details>
@@ -581,9 +666,9 @@ public Expedition BuildTeam(int stageId, List<int> heroIds) {
 
 Батарея может сесть в любую минуту. После «Этап пройден.» вызывайте `SaveShift()` из №22 — снимок и отчёт сохранятся сами.
 
-Проверьте: пройдите №301, затем **не** выбирайте `7`, а закройте программу сочетанием `Ctrl+C`. Запустите снова — `8` должен предложить этап №302.
+Проверьте на исходном маршруте, где следующим указан №301. Пройдите его составом `1 4`, дождитесь сообщений о сохранении и выйдите через `0`. Во втором запуске выберите `8`. Окно предложит №302. Для итоговой проверки в шаге 13 понадобится исходная копия версии 1.
 
-В README объясните: почему сохранение после **неудачной** попытки не нужно?
+В README объясните, какая запись останется только в памяти, если после неудачной попытки выйти без сохранения.
 
 ### 12. Перенос в личный проект: сборка
 
@@ -596,7 +681,13 @@ public Expedition BuildTeam(int stageId, List<int> heroIds) {
 
 ### 13. Итоговый запуск
 
-`// Probe.Run();` закомментирована. В `saves` лежит снимок версии 1 из №23 — его не удаляйте: увидим, как программа его отклонит.
+Убедитесь, что `Probe.Run();` в `Program.cs` закомментирован, а оба самостоятельных шага 11.1 и 11.2 выполнены. Если текущий снимок версии 2 нужен, скопируйте его отдельно. Перед первым запуском восстановите учебный снимок версии 1 из точки входа командой в Git Bash:
+
+```bash
+cp saves/lesson23-v1.json saves/shift.json
+```
+
+Между первым и вторым запуском снимок не подменяйте.
 
 **Первый запуск.** `dotnet run`, введите: `8`, `1 4`; `8`, `2 1`; `0`:
 
@@ -630,7 +721,7 @@ public Expedition BuildTeam(int stageId, List<int> heroIds) {
 Могут помочь: Анастасия (12), Сергей (5)
 Состав (номера героев через пробел): 2 1
 Вклад: Анастасия 12, Ярослав 0 — итого 12 из 15
-Этап не пройден: вклада не хватает или исполнитель этапа не в составе.
+Этап не пройден: вклада не хватает.
 
 >>> Окно приёма <<<
 1 Состав · 2 Поручения · 3 Назначить · 4 Завершить · 5 Журналы · 6 Отменить · 7 Сохранить · 8 Маршрут · 0 Выход
@@ -677,9 +768,6 @@ public Expedition BuildTeam(int stageId, List<int> heroIds) {
 >>> Окно приёма <<<
 1 Состав · 2 Поручения · 3 Назначить · 4 Завершить · 5 Журналы · 6 Отменить · 7 Сохранить · 8 Маршрут · 0 Выход
 Пункт: 8
-№301 «Разобрать завал у седьмой тяги»: выполнено, исполнитель Ярослав (#1), испытание «Завал», сложность 20
-№302 «Прочитать печать седьмой тяги»: выполнено, исполнитель Анастасия (#2), испытание «Печать», сложность 15
-№303 «Подать сигнал в посёлок»: выполнено, исполнитель Артём (#3), испытание «Высота», сложность 10
 Маршрут пройден: 3 из 3.
 - №301 «Разобрать завал у седьмой тяги»: выполнено, исполнитель Ярослав (#1), испытание «Завал», сложность 20
 - №302 «Прочитать печать седьмой тяги»: выполнено, исполнитель Анастасия (#2), испытание «Печать», сложность 15
@@ -706,7 +794,7 @@ public Expedition BuildTeam(int stageId, List<int> heroIds) {
 1. Зачем TryCompleteWithChallenge теперь вызывает TryCompleteWithTeam?
 2. Какие правила маршрута живут в RouteService и почему не в окне и не в доске?
 3. Почему BuildTeam создаёт новую экспедицию на каждую попытку?
-4. Почему для маршрута не понадобилось менять сохранение и загрузку?
+4. Какие данные маршрута уже сохранялись и что теперь проверяет загрузчик?
 5. Зачем подняли версию снимка до 2?
 6. Какие темы курса встретились в итоговом запуске и где именно?
 
@@ -761,7 +849,7 @@ git push
 
 — Я отмечал их с первого дня, — сказал Борис. — Все, что приходили не туда. Потом мне сказали, что лучше бы я исчез. Я исчез. Но смотреть не перестал.
 
-Совет собрался в полдень — в том же зале, где четыре дня назад Антон обвинял Сергея. Елена положила на стол ноутбук и распечатку отчёта гильдии — состав, поручения, журнал, накладные, маршрут. Рядом Борис положил свою связку.
+Совет собрался в полдень — в том же зале, где четыре дня назад Антон обвинял Сергея. Елена положила на стол ноутбук и распечатку отчёта гильдии с составом, поручениями и журналом, в котором были записи о маршруте. Накладные она принесла отдельной пачкой. Рядом Борис положил свою связку.
 
 — Здесь всё, — сказала Елена. — Кто, когда, что подписал и что из этого вышло. Теперь их прочтут все.
 
@@ -773,7 +861,7 @@ git push
 
 Вера осталась инженером водосборника — под надзором совета и с запретом подписывать распоряжения в одиночку. «Справедливо», — сказала она и пошла проверять тягу. Эльдар уезжал вечером: совет посёлка подписал с ним новый контракт — охранять не ящики канцелярии, а склад аварийных уплотнений Нижнего Брода. Сергей Лесной стал курьером посёлка.
 
-![Седьмой колокол](/materials/guild-of-heroes/img/lab24/epic-vi-b-seventh-bell.webp)
+![Артём посылает с гребня сигнал к посёлку. Вода возвращается в Нижний Брод. Борис показывает отмеченные распоряжения, Елена приносит отчёт на совет.](/materials/guild-of-heroes/img/lab24/epic-vi-b-seventh-bell-v2.webp)
 
 Вечером команда стояла у вывески гильдии. Над дверью, под знакомыми буквами, Сергей прибивал новую дощечку: «Принимаем поручения. По номеру».
 
@@ -840,7 +928,7 @@ GuildOfHeroes_ФИО/
 
 #### QuestBoard.cs — изменённое
 
-`TryCompleteWithChallenge` и `TryCompleteWithTeam` — шаг 3.
+`TryCompleteWithChallenge`, `TryCompleteWithTeam` и защита `TryCancel` — шаг 3.
 
 #### GuildConsole.cs — RunRoute после самостоятельного шага
 
@@ -870,7 +958,7 @@ private void ShowHelpers(Challenge challenge) {
 #### Остальные изменения
 
 - `WorldSetup.Create`: поручения №301–303 и их ведущие — шаг 2;
-- `SaveStore.CurrentVersion = 2` — шаг 2;
+- `SaveStore.CurrentVersion = 2` — шаг 2, проверка маршрута в `FromData` — шаг 4;
 - `GuildLog.RecordRoute` — шаг 5;
 - `ReportService.RouteLines`, `CountPassed` — шаг 7;
 - `GuildConsole`: поле `_route`, пункт `8 Маршрут`, `AcceptSupply` удалён — шаг 6.
@@ -879,12 +967,13 @@ private void ShowHelpers(Challenge challenge) {
 
 | Признак | Что проверить |
 | --- | --- |
-| Пункт 8 пишет «Маршрут пройден» с первого раза | Поручений №301–303 нет: загружен старый снимок — версия не поднята до 2 |
+| «В маршруте нет этапа №301» или похожая ошибка | В исходном мире и снимке версии 2 должны быть все три этапа. Проверьте шаг 2 и вызов проверки в `FromData` |
 | «Снимок отклонён: Неизвестная версия снимка: 1» | Так и задумано: старый снимок без маршрута; после первого сохранения версия станет 2 |
-| Этап не проходит, хотя вклада хватает | Ведущего этапа нет в составе: завал — `1`, печать — `2`, высота — `3` |
-| Можно пройти №303 раньше №301 | В `TryPass` нет проверки `FindNextStage` (ошибка 1) |
+| Этап не проходит, хотя вклада хватает | Прочитайте причину. Проверьте ведущего (`1`, `2` или `3`), его здоровье и возможность получить награду |
+| Можно отменить этап или завершить его через экспедицию | Проверьте `IsStage` в `TryCancel` и `TryCompleteWithChallenge` |
+| Можно пройти №303 раньше №301 | Проверьте `FindNextStage` в `TryPass` и вызов `RouteService.GetStages(board)` при загрузке |
 | Вклад включает героев, которых не вводили | Состав хранится в поле сервиса, а не создаётся в `BuildTeam` заново (ошибка 2) |
-| «Состав отклонён: Героя #9 в гильдии нет.» | Так и задумано: несуществующий номер — неверные данные |
+| «Маршрут недоступен: Героя #9 в гильдии нет.» | Введите номера героев из состава гильдии |
 | «"а" — не номер героя» | Окно проверяет форму: в составе только числа через пробел |
 | Колокол молчит на этапе | Колокол подписан до замены мира в `Program` (№23) |
 | После перезапуска маршрут начинается заново | Снимок не сохранялся: выберите `7` или сделайте шаг 11.2 |

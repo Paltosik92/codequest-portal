@@ -13,7 +13,7 @@ demo: false
 
 > До совета Нижнего Брода — **5 дней**.
 
-Дождь шёл третьи сутки. Он стучал по крыше гильдии, булькал в водостоках и тёк по дороге к плотине мутными ручьями.
+Дождь не прекращался со вчерашнего утра. Он стучал по крыше гильдии, булькал в водостоках и тёк по дороге к плотине мутными ручьями.
 
 Эльдар вернулся из канцелярии к обеду — мокрый до нитки, но с толстой тетрадью под плащом.
 
@@ -31,7 +31,7 @@ demo: false
 
 — Сначала спросите журнал, — сказала она. — Потом я скажу, что с этим сравнить.
 
-![Дождь на окне, на столе — журнал поставок канцелярии](/materials/guild-of-heroes/img/lab19/01-rain-and-ledger.webp)
+![Эльдар приносит журнал. В строках о медных уплотнениях в дни 3, 9 и 14 указаны количества 6, 4 и 3 и подпись «Сергей».](/materials/guild-of-heroes/img/lab19/01-rain-and-ledger-v2.webp)
 
 ## Цель и результат
 
@@ -64,7 +64,7 @@ demo: false
 
 ### 1. Вопрос к журналу — циклом
 
-Представим вопрос совета: «Какие поставки уплотнений были меньше нормы?» Замените тело `Probe.Run`:
+Представим вопрос совета: «Какие поставки уплотнений были меньше нормы?» В `Probe.cs` замените метод `Run` целиком кодом ниже.
 
 ```csharp
 public static void Run() {
@@ -78,7 +78,8 @@ public static void Run() {
 
     List<SupplyEntry> result = new List<SupplyEntry>();
     foreach (SupplyEntry supply in dry.GetSupplies()) {
-        if (supply.Item == "Уплотнения медные" && supply.Quantity < 12) {
+        if (string.Equals(supply.Item, "Уплотнения медные", StringComparison.OrdinalIgnoreCase)
+            && supply.Quantity < 12) {
             result.Add(supply);
         }
     }
@@ -86,13 +87,13 @@ public static void Run() {
 }
 ```
 
-Запустите — «Меньше нормы: 0»: в журнале экспедиции пока только поставки ночи у обхода. Журнал канцелярии мы добавим в шаге 2.
+В `Program.cs` раскомментируйте `Probe.Run();` и запустите проект. Проба выведет «Меньше нормы: 0», потому что в журнале экспедиции пока только поставки ночи у обхода. Записи канцелярии добавим в шаге 2.
 
 Но посмотрите на сам код: семь строк ради одного вопроса. А если нужно **ещё и** по порядку дней? Писать сортировку. А «сколько всего не дошло»? Ещё цикл. А «есть ли среди подписей чужие»? Ещё цикл. Каждый вопрос — новый цикл, который по-своему перебирает тот же список.
 
 В №17 мы научились передавать **правило** в метод отбора. В .NET есть готовый набор таких методов для любых коллекций — **LINQ** (Language Integrated Query, «запросы, встроенные в язык»).
 
-Выключите пробу и очистите `Run`.
+Выйдите через пункт `0`, закомментируйте `Probe.Run();` в `Program.cs` и очистите тело `Run` в `Probe.cs`.
 
 ### 2. День в накладной
 
@@ -102,14 +103,22 @@ public static void Run() {
 public int Day { get; private set; }
 ```
 
-Замените заголовок конструктора и добавьте первой проверку дня:
+Замените конструктор `SupplyEntry` целиком кодом ниже. В нём первая проверка отвечает за день, а следующие три проверяют позицию, количество и подпись, как в №16.
 
 ```csharp
 public SupplyEntry(int day, string item, int quantity, string signer) {
     if (day < 1) {
         throw new InvalidRecordException($"День поставки должен быть положительным, а не {day}.");
     }
-    // ... три проверки из №16 ...
+    if (string.IsNullOrWhiteSpace(item)) {
+        throw new InvalidRecordException("В накладной не указана позиция.");
+    }
+    if (quantity < 1) {
+        throw new InvalidRecordException($"Количество должно быть положительным, а не {quantity}.");
+    }
+    if (string.IsNullOrWhiteSpace(signer)) {
+        throw new InvalidRecordException("Накладная без подписи.");
+    }
 
     Day = day;
     Item = item.Trim();
@@ -163,13 +172,13 @@ dryChannel.AddSupply(16, "Прокладки резиновые", 10, "Серг�
 dryChannel.AddSupply(17, "Уплотнения медные", 12, "Эльдар");
 ```
 
-Запустите, выберите `5`: шесть поставок, «Уплотнения медные, всего: 25».
+Запустите проект и выберите `5`. В журнале будет шесть поставок и итог «Уплотнения медные, всего: 25». Затем в пункте `8` введите день `0`, позицию «Уплотнения медные», количество `6` и подпись «Сергей». Окно должно отклонить накладную с сообщением о дне. При повторном выборе `5` поставок по-прежнему шесть.
 
 ### 3. Where: отбор
 
 В начало `Probe.cs` при необходимости допишите `using System.Linq;` — в нашем проекте это пространство имён подключено автоматически (неявные `using` из настроек проекта), но явная строка не помешает и подскажет читателю, откуда методы.
 
-Замените тело `Probe.Run`:
+В `Probe.cs` замените метод `Run` целиком.
 
 ```csharp
 public static void Run() {
@@ -183,7 +192,8 @@ public static void Run() {
 
     List<SupplyEntry> supplies = dry.GetSupplies();
     List<SupplyEntry> low = supplies
-        .Where(s => s.Item == "Уплотнения медные" && s.Quantity < 12)
+        .Where(s => string.Equals(s.Item, "Уплотнения медные", StringComparison.OrdinalIgnoreCase)
+                    && s.Quantity < 12)
         .ToList();
 
     foreach (SupplyEntry supply in low) {
@@ -192,7 +202,7 @@ public static void Run() {
 }
 ```
 
-Запустите:
+В `Program.cs` раскомментируйте `Probe.Run();` и запустите проект. Оставьте вызов включённым для шагов 4–6.
 
 ```text
 >>> Проба <<<
@@ -209,7 +219,7 @@ public static void Run() {
 
 ### 4. OrderBy и Select: порядок и вид
 
-Добавьте в пробу ещё один запрос — всех поставок, по дням, в виде коротких строк:
+В конец тела `Run`, после цикла по `low`, добавьте запрос ко всем поставкам. Он расположит их по дням и представит короткими строками.
 
 ```csharp
 List<string> lines = supplies
@@ -227,7 +237,7 @@ foreach (string line in lines) {
 - **`ThenBy(ключ)`** — дополнительный порядок для **равных** по первому ключу: в день 16 две поставки — их упорядочит название.
 - **`Select(преобразование)`** — **проекция**: из каждого элемента сделать что-то другое. Здесь — из накладной строку. Тип результата другой: были `SupplyEntry`, стали `string`.
 
-Запустите — шесть строк от дня 3 до дня 17; в день 16 «Прокладки» раньше «Рукава».
+Запустите проект. После трёх недопоставок из шага 3 появятся ещё шесть строк от дня 3 до дня 17. Среди поставок дня 16 «Прокладки» будут перед «Рукавом».
 
 Следующая схема объединяет отбор недопоставок из шага 3 с порядком и проекцией из шага 4. Поэтому в ней три строки, а в запросе всех поставок выше — шесть.
 
@@ -250,11 +260,13 @@ foreach (string line in lines) {
 
 ### 5. var: тип выведет компилятор
 
-Цепочки LINQ возвращают типы с длинными именами. Вместо типа слева можно написать **`var`** — компилятор сам выведет его по правой части:
+В `Probe.Run` найдите существующее объявление `List<SupplyEntry> low` из шага 3. Замените только тип слева на `var`. Правая часть остаётся той же, поэтому отбор снова даст три накладные.
 
 ```csharp
-var low = supplies.Where(s => s.Quantity < 12).ToList();     // List<SupplyEntry>
-var count = low.Count;                                        // int
+var low = supplies
+    .Where(s => string.Equals(s.Item, "Уплотнения медные", StringComparison.OrdinalIgnoreCase)
+                && s.Quantity < 12)
+    .ToList();
 ```
 
 `var` — **не** «любой тип» и не «тип, который может меняться». Тип определён при компиляции и навсегда: `low` — `List<SupplyEntry>`, и положить туда строку нельзя. Просто его не пришлось писать.
@@ -263,21 +275,25 @@ var count = low.Count;                                        // int
 
 ### 6. Count, Any, Sum: один ответ на весь список
 
-Не всякий вопрос требует списка. Иногда нужен **один** ответ. Добавьте в пробу:
+Если нужен один ответ, используйте `Count`, `Any` или `Sum`. Добавьте следующий фрагмент в конец тела `Run`. Все три вопроса используют одно правило недопоставки уплотнений.
 
 ```csharp
-int lowCount = supplies.Count(s => s.Item == "Уплотнения медные" && s.Quantity < 12);
-bool anyByEldar = supplies.Any(s => s.Signer == "Эльдар" && s.Quantity < 12);
-int missing = supplies
-    .Where(s => s.Item == "Уплотнения медные" && s.Quantity < 12)
-    .Sum(s => 12 - s.Quantity);
+Func<SupplyEntry, bool> isSealShortage = s =>
+    string.Equals(s.Item, "Уплотнения медные", StringComparison.OrdinalIgnoreCase)
+    && s.Quantity < 12;
+
+int lowCount = supplies.Count(isSealShortage);
+bool anyByEldar = supplies.Any(s => isSealShortage(s) && s.Signer == "Эльдар");
+long missing = supplies
+    .Where(isSealShortage)
+    .Sum(s => 12L - s.Quantity);
 
 Console.WriteLine($"Недопоставок: {lowCount}");
 Console.WriteLine($"Есть ли недопоставка с подписью Эльдара: {anyByEldar}");
 Console.WriteLine($"Не дошло колец: {missing}");
 ```
 
-Запустите:
+Запустите проект и проверьте последние три строки вывода пробы.
 
 ```text
 Недопоставок: 3
@@ -289,7 +305,7 @@ Console.WriteLine($"Не дошло колец: {missing}");
 - **`Any(правило)`** — есть ли хотя бы один; останавливается на первом найденном;
 - **`Sum(значение)`** — сумма того, что вернула лямбда для каждого элемента.
 
-Не хватает 6 + 8 + 9 = 23 кольца. Пять строк вместо трёх циклов.
+Не хватает 6 + 8 + 9 = 23 кольца. Суффикс `L` в `12L` задаёт тип `long`, чтобы `Sum` складывал значения в этом типе.
 
 Не путайте полученное количество и недостачу. В сумму полученного входят все четыре поставки уплотнений, включая полную поставку Эльдара; в недостачу — только разница до нормы у трёх неполных поставок.
 
@@ -306,7 +322,7 @@ Console.WriteLine($"Не дошло колец: {missing}");
 
 Циклы никуда не делись — они внутри методов LINQ. Но вопрос теперь читается как вопрос, а не как инструкция по перебору.
 
-Выключите пробу и очистите `Run`.
+Выйдите через пункт `0`, закомментируйте `Probe.Run();` в `Program.cs` и очистите тело `Run` в `Probe.cs`.
 
 ### 7. ReportService: запросы в одном месте
 
@@ -317,10 +333,20 @@ public static class ReportService {
     public const int SealNorm = 12;
 
     public static List<SupplyEntry> Shortages(List<SupplyEntry> supplies, string item, int norm) {
+        if (string.IsNullOrWhiteSpace(item)) {
+            return new List<SupplyEntry>();
+        }
+
+        string wanted = item.Trim();
         return supplies
-            .Where(s => s.Item == item && s.Quantity < norm)
+            .Where(s => IsShortage(s, wanted, norm))
             .OrderBy(s => s.Day)
             .ToList();
+    }
+
+    private static bool IsShortage(SupplyEntry supply, string item, int norm) {
+        return string.Equals(supply.Item, item, StringComparison.OrdinalIgnoreCase)
+            && supply.Quantity < norm;
     }
 
     public static List<string> ShortageLines(List<SupplyEntry> shortages, int norm) {
@@ -329,13 +355,15 @@ public static class ReportService {
             .ToList();
     }
 
-    public static int TotalMissing(List<SupplyEntry> shortages, int norm) {
-        return shortages.Sum(s => norm - s.Quantity);
+    public static long TotalMissing(List<SupplyEntry> shortages, int norm) {
+        return shortages.Sum(s => (long)norm - s.Quantity);
     }
 }
 ```
 
 Норма из расчёта Веры — константа `SealNorm` (№10): число с именем, одно на весь отчёт.
+
+Названия позиций сравниваем так же, как в `TotalQuantity` из №15. Сначала убираем пробелы по краям искомого названия, затем сравниваем без учёта регистра. Так накладная с позицией «уплотнения медные» попадёт и в общий итог, и в отчёт о недостаче. `TotalMissing` суммирует разности в типе `long`.
 
 В `GuildConsole.ShowObservations` после строки «Уплотнения медные, всего» добавьте:
 
@@ -369,13 +397,13 @@ Console.WriteLine($"Всего не дошло: {ReportService.TotalMissing(shor
 
 — Без уплотнений тяги текут, — медленно сказал Сергей. — Их перекрывают на ремонт. Подача встаёт.
 
-— А поплавок, — добавила Анастасия, листая журнал экспедиции, — Борис сказал «три дня как нет». Его сняли на третий день. За день до первой остановки.
+— А поплавок, — добавила Анастасия, листая журнал экспедиции. — Борис сказал, что к осмотру его не было уже три дня. Надо сверить даты, чтобы понять, когда его сняли.
 
 В зале стало тихо. Только дождь.
 
 — Это не поломки, — сказала Елена. — Это расписание.
 
-![Где, когда и сколько: три недопоставки на шкале дней](/materials/guild-of-heroes/img/lab19/schema-02-shortage-timeline.webp)
+![Недопоставки в дни 3, 9 и 14, остановки подачи в дни 4, 10 и 15. В день 17 поступила полная поставка.](/materials/guild-of-heroes/img/lab19/schema-02-shortage-timeline-v2.webp)
 
 Артём в это время сидел на крыше гильдии — проверял, не течёт ли водосток. Он вдруг привстал, прикрыв глаза от дождя ладонью.
 
@@ -387,9 +415,9 @@ Console.WriteLine($"Всего не дошло: {ReportService.TotalMissing(shor
 
 ### 8. Отложенное выполнение
 
-У LINQ есть важная особенность. Запрос без `ToList()` — это не результат, а **рецепт**. Он выполняется не в момент, когда его написали, а каждый раз, когда его **читают**: в `foreach`, в `Count()`, в `ToList()`.
+Методы `Where`, `OrderBy` и `Select` строят запрос с **отложенным выполнением**. Они начинают читать источник при перечислении, например в `foreach` или при вызове `ToList()`. Методы с одним ответом, такие как `Count()`, `Any()` и `Sum()`, вычисляют этот ответ в момент вызова.
 
-Замените тело `Probe.Run`:
+В `Probe.cs` замените метод `Run` целиком.
 
 ```csharp
 public static void Run() {
@@ -409,7 +437,7 @@ public static void Run() {
 }
 ```
 
-**До запуска** запишите два числа. Запустите:
+**До запуска** запишите два числа. Раскомментируйте `Probe.Run();` в `Program.cs`, затем запустите проект.
 
 ```text
 >>> Проба <<<
@@ -426,7 +454,7 @@ public static void Run() {
 
 ![Рецепт и снимок: Where без ToList пересчитывается при каждом чтении](/materials/guild-of-heroes/img/lab19/schema-03-query-vs-snapshot.webp)
 
-Выключите пробу и очистите `Run`.
+Выйдите через пункт `0`, закомментируйте `Probe.Run();` в `Program.cs` и очистите тело `Run` в `Probe.cs`.
 
 ### 9. Трассировка: предскажите вывод
 
@@ -459,7 +487,7 @@ Console.WriteLine(numbers.Any(n => n < 0));
 
 1. Запишите в README все пять строк вывода.
 2. Отметьте, где запрос — рецепт, а где — снимок.
-3. Вставьте фрагмент в `Probe.Run`, запустите, сравните.
+3. Вставьте фрагмент в тело `Run` в `Probe.cs`. Раскомментируйте `Probe.Run();` в `Program.cs`, запустите проект и сравните вывод с прогнозом.
 
 <details>
 <summary>Самопроверка — после запуска</summary>
@@ -476,43 +504,59 @@ False
 
 </details>
 
-Выключите пробу и очистите `Run`.
+Выйдите через пункт `0`, закомментируйте `Probe.Run();` в `Program.cs` и очистите тело `Run` в `Probe.cs`.
 
 ### 10. Найдите две ошибки
 
 #### Ошибка 1. Второй OrderBy
 
-В шаге 11.2 кто-то записал отчёт о героях так:
+Проверьте вариант сортировки для будущего отчёта о героях из шага 11.2. Вставьте фрагмент в тело `Run` в `Probe.cs` и раскомментируйте `Probe.Run();` в `Program.cs`.
 
 ```csharp
-.OrderByDescending(h => h.Experience)
-.OrderBy(h => h.Name)
+List<Hero> heroes = WorldSetup.Create().Guild.GetMembers();
+List<Hero> sorted = heroes
+    .OrderByDescending(h => h.Experience)
+    .OrderBy(h => h.Name)
+    .ToList();
+
+foreach (Hero hero in sorted) {
+    Console.WriteLine(hero.Name);
+}
 ```
 
-Хотели «по опыту, а при равном опыте — по имени». Получили: Александр, Анастасия, Артём, Сергей, Ярослав — просто по алфавиту. Куда делся порядок по опыту?
+Запустите проект. Проба напечатает по алфавиту Александра, Анастасию, Артёма, Сергея и Ярослава. Как сделать опыт главным ключом, а имя использовать только при равном опыте? После проверки выйдите через `0` и очистите тело `Run`. Оставьте вызов пробы включённым.
 
-![Второй OrderBy съедает первый](/materials/guild-of-heroes/img/lab19/meme-01-second-orderby.webp)
+![Сергей начинает первым в порядке по опыту. После второго OrderBy пять героев стоят по имени: Александр, Анастасия, Артём, Сергей, Ярослав.](/materials/guild-of-heroes/img/lab19/meme-01-second-orderby-v2.webp)
 
 #### Ошибка 2. День четырнадцатый раньше третьего
 
-Другой студент решил отсортировать уже готовые строки:
+Теперь проверьте, что происходит при сортировке готовых строк. Вставьте следующий фрагмент в тело `Run`.
 
 ```csharp
-List<string> lines = supplies
+Expedition? expedition = WorldSetup.Create().Board.FindExpedition(201);
+if (expedition == null) {
+    return;
+}
+
+List<string> lines = expedition.GetSupplies()
     .Select(s => s.GetInfo())
     .OrderBy(line => line)
     .ToList();
+
+foreach (string line in lines) {
+    Console.WriteLine(line);
+}
 ```
 
-Первые строки отчёта: «день 14…», «день 16…», «день 16…», «день 17…», «день 3…», «день 9…». Почему 14 раньше 3? Что нужно поменять местами?
+Запустите проект. Проба выведет дни в порядке 14, 16, 16, 17, 3, 9. Почему 14 раньше 3? Как сохранить доступ к числовому дню при сортировке? После проверки выйдите через `0`, закомментируйте `Probe.Run();` и очистите тело `Run`.
 
 ![Календарь, где 14 стоит перед 3](/materials/guild-of-heroes/img/lab19/meme-02-day-fourteen-first.webp)
 
 <details>
 <summary>Самопроверка — после своей попытки</summary>
 
-1. Каждый `OrderBy` упорядочивает **заново**, полностью, забывая прежний порядок. Последний и победил. Дополнительный ключ задаётся **`ThenBy`** (или `ThenByDescending`) — он работает только внутри групп с равным первым ключом.
-2. После `Select` в цепочке уже строки, и `OrderBy(line => line)` сравнивает их **как текст**: символ за символом, а «1» в «14» меньше «3». Сортировать нужно по числу **до** проекции: `.OrderBy(s => s.Day).Select(s => s.GetInfo())`. Правило: сначала отбор и порядок по данным, вид — в конце.
+1. Второй `OrderBy` делает имя основным ключом. Сортировка стабильная: элементы с одинаковым новым ключом сохраняют относительный порядок. В списке из примера имена разные, поэтому виден только алфавитный порядок. Чтобы опыт оставался главным ключом, используйте `OrderByDescending(h => h.Experience).ThenBy(h => h.Name)`.
+2. После `Select` в этом запросе остаются строки, и `OrderBy(line => line)` сравнивает их как текст. В записи «14» первый символ «1» идёт раньше «3». Сортируйте по числовому `Day`, пока он доступен, затем оформляйте вывод: `.OrderBy(s => s.Day).Select(s => s.GetInfo())`.
 
 </details>
 
@@ -520,7 +564,7 @@ List<string> lines = supplies
 
 #### 11.1. Чья подпись
 
-Добавьте в `ReportService` метод `public static bool HasShortagesSignedBy(List<SupplyEntry> supplies, string signer)` — есть ли среди недопоставок уплотнений (меньше нормы) хотя бы одна с этой подписью. Одна цепочка, без циклов.
+Добавьте в `ReportService` метод `public static bool HasShortagesSignedBy(List<SupplyEntry> supplies, string signer)`. Через `Any` найдите хотя бы одну накладную, для которой выполняются `IsShortage` с нормой уплотнений `SealNorm` и сравнение текста подписи.
 
 В окне после «Всего не дошло» выведите:
 
@@ -628,8 +672,8 @@ public static class LibraryReports {
 2. Чем Count(правило) и Any(правило) отличаются от Where?
 3. Что такое var? Почему тип при этом не «любой»?
 4. Что такое отложенное выполнение? Чем рецепт отличается от снимка?
-5. Почему второй OrderBy отменяет первый?
-6. Почему сортировать нужно до Select, а не после?
+5. Как второй OrderBy меняет основной ключ? Что происходит при равных ключах?
+6. Почему в отчёте по дням сначала сортируем по Day, а потом превращаем накладную в строку?
 
 Трассировка: прогноз ..., факт ..., рецепты и снимки ... .
 Ошибка 1: ... . Ошибка 2: ... .
@@ -674,7 +718,9 @@ git push
 
 #### Д.1. Группировка
 
-LINQ умеет группировать: `supplies.GroupBy(s => s.Signer)` даёт группы с ключом `Key` и элементами внутри. Напишите в пробе отчёт «сколько единиц поставил каждый подписант»: для каждой группы — `group.Key` и `group.Sum(s => s.Quantity)`. Сколько вышло у «Сергея»? Почему этот итог вводит в заблуждение — вспомните сюжет.
+LINQ умеет группировать. `supplies.GroupBy(s => s.Signer)` даёт группы с ключом `Key` и элементами внутри. В пробе получите список `supplies` из экспедиции №201 по образцу шага 3. Сгруппируйте все поставки по тексту подписи и выведите для каждой группы имя и сумму `group.Sum(s => (long)s.Quantity)`. Затем повторите группировку, предварительно оставив через `Where` только медные уплотнения.
+
+Для подписи «Сергей» общий счётчик покажет 23 единицы: 13 колец и 10 прокладок. После отбора по позиции останется 13 колец. Почему по подписи на бумаге нельзя установить, кто на самом деле принял груз?
 
 #### Д.2. Первый и последний
 
@@ -694,10 +740,20 @@ public static class ReportService {
     public const int SealNorm = 12;
 
     public static List<SupplyEntry> Shortages(List<SupplyEntry> supplies, string item, int norm) {
+        if (string.IsNullOrWhiteSpace(item)) {
+            return new List<SupplyEntry>();
+        }
+
+        string wanted = item.Trim();
         return supplies
-            .Where(s => s.Item == item && s.Quantity < norm)
+            .Where(s => IsShortage(s, wanted, norm))
             .OrderBy(s => s.Day)
             .ToList();
+    }
+
+    private static bool IsShortage(SupplyEntry supply, string item, int norm) {
+        return string.Equals(supply.Item, item, StringComparison.OrdinalIgnoreCase)
+            && supply.Quantity < norm;
     }
 
     public static List<string> ShortageLines(List<SupplyEntry> shortages, int norm) {
@@ -706,13 +762,12 @@ public static class ReportService {
             .ToList();
     }
 
-    public static int TotalMissing(List<SupplyEntry> shortages, int norm) {
-        return shortages.Sum(s => norm - s.Quantity);
+    public static long TotalMissing(List<SupplyEntry> shortages, int norm) {
+        return shortages.Sum(s => (long)norm - s.Quantity);
     }
 
     public static bool HasShortagesSignedBy(List<SupplyEntry> supplies, string signer) {
-        return supplies.Any(s => s.Item == "Уплотнения медные"
-                              && s.Quantity < SealNorm
+        return supplies.Any(s => IsShortage(s, "Уплотнения медные", SealNorm)
                               && s.Signer == signer);
     }
 

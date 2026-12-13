@@ -48,7 +48,8 @@ int hero2Experience = 0;
 
 С ростом числа героев таких переменных становится слишком много. Данные одного героя нужно хранить вместе — для этого используем **класс**.
 
-![OOP](/materials/guild-of-heroes/img/lab1/1_OOP_1.webp)
+![Елена разбирает записи о героях. На столе восемь отдельных переменных для Ярослава и Анастасии](/materials/guild-of-heroes/img/lab1/1_OOP_1.webp)
+_Елена ведёт записи Гильдии. На двух героев уже набралось восемь отдельных переменных, и для каждого нового понадобится ещё четыре._
 
 ---
 
@@ -58,7 +59,7 @@ int hero2Experience = 0;
 
 Например, `Hero` описывает героя, а Ярослав, Анастасия и Артём — отдельные объекты этого класса.
 
-![OOP](/materials/guild-of-heroes/img/lab1/1_OOP_2.webp)
+![Елена показывает бланк Hero с четырьмя полями и отдельные карточки Ярослава, Анастасии и Артёма](/materials/guild-of-heroes/img/lab1/1_OOP_2-v2.webp)
 
 ---
 
@@ -328,7 +329,8 @@ public class Hero {
 }
 ```
 
-![OOP](/materials/guild-of-heroes/img/lab1/1_OOP_2b.webp)
+![Поля Name, Health, Level и Experience есть у каждого героя. На карточках разные имена и значения здоровья](/materials/guild-of-heroes/img/lab1/1_OOP_2b.webp)
+_Карточки показывают, как будут выглядеть заполненные объекты после следующих шагов._
 
 ---
 
@@ -358,7 +360,7 @@ Level      = 1
 Experience = 0
 ```
 
-![OOP](/materials/guild-of-heroes/img/lab1/1_OOP_3.webp)
+![Четыре поля Ярослава вместе описывают его состояние](/materials/guild-of-heroes/img/lab1/1_OOP_3.webp)
 
 ---
 
@@ -394,7 +396,8 @@ new Hero()
 new
 ```
 
-![OOP](/materials/guild-of-heroes/img/lab1/1_OOP_4.webp)
+![new Hero() создаёт объект с полем Name со значением null и нулевыми числовыми полями. Переменная yaroslav получает ссылку на него](/materials/guild-of-heroes/img/lab1/1_OOP_4-v2.webp)
+_Сразу после `new Hero()` поле `Name` равно `null`, а поля `Health`, `Level` и `Experience` равны `0`. Имя переменной `yaroslav` само по себе не задаёт имя героя._
 
 Полная строка уже есть в файле, повторно добавлять её не нужно:
 
@@ -431,7 +434,7 @@ yaroslav.Name
 yaroslav.Name
 ```
 
-![OOP](/materials/guild-of-heroes/img/lab1/1_OOP_5.webp)
+![Запись yaroslav.Name обращается к полю Name конкретного объекта](/materials/guild-of-heroes/img/lab1/1_OOP_5.webp)
 
 Другой пример обращения к полю:
 
@@ -507,7 +510,7 @@ yaroslav.Experience = 0;
 Hero hero = new Hero();
 ```
 
-![OOP](/materials/guild-of-heroes/img/lab1/1_OOP_6.webp)
+![Елена создаёт героя без аргументов. У него ещё нет имени, а здоровье, уровень и опыт равны нулю](/materials/guild-of-heroes/img/lab1/1_OOP_6.webp)
 
 Будем передавать начальные значения при создании:
 
@@ -551,7 +554,7 @@ string name
 Name = name;
 ```
 
-![OOP](/materials/guild-of-heroes/img/lab1/1_OOP_7.webp)
+![Конструктор Person принимает имя «Антон» и сохраняет его в поле Name](/materials/guild-of-heroes/img/lab1/1_OOP_7.webp)
 
 Пример `Person` добавлять в проект не нужно. Далее создадим конструктор для `Hero`.
 
@@ -575,7 +578,7 @@ public class Hero
 }
 ```
 
-![OOP](/materials/guild-of-heroes/img/lab1/1_OOP_9.webp)
+![Конструктор Hero называется как класс и объявляется без возвращаемого типа](/materials/guild-of-heroes/img/lab1/1_OOP_9.webp)
 
 Заголовок конструктора:
 
@@ -633,7 +636,7 @@ Experience = 0;
 new Hero("Ярослав", 100, 1, 0);
 ```
 
-![OOP](/materials/guild-of-heroes/img/lab1/1_OOP_9.webp)
+![Аргументы «Ярослав» и 100 попадают в поля Name и Health. Конструктор сам задаёт уровень 1 и опыт 0](/materials/guild-of-heroes/img/lab1/1_OOP_8.webp)
 
 ---
 
@@ -682,7 +685,7 @@ dotnet run
 
 Мы изменили устройство программы, но её результат остался правильным.
 
-![OOP](/materials/guild-of-heroes/img/lab1/1_OOP_10.webp)
+![Пять строк создания и заполнения объекта заменены одним вызовом конструктора. Вывод Ярослава остался прежним](/materials/guild-of-heroes/img/lab1/1_OOP_10.webp)
 
 ---
 
@@ -788,7 +791,7 @@ yaroslav.Health = 75;
 
 Запустите программу. Проверьте здоровье всех трёх героев: Ярослав — `75`, Анастасия — `90`, Артём — `120`.
 
-![OOP](/materials/guild-of-heroes/img/lab1/1_OOP_11.webp)
+![У Ярослава здоровье меняется со 100 до 75. У Анастасии остаётся 90, у Артёма 120](/materials/guild-of-heroes/img/lab1/1_OOP_11.webp)
 
 Изменение состояния одного объекта не изменяет остальные объекты этого класса.
 
@@ -808,7 +811,7 @@ yaroslav.Health = 75;
 yaroslav.Health = -500;
 ```
 
-![OOP](/materials/guild-of-heroes/img/lab1/1_OOP_12.webp)
+![Запись yaroslav.Health = -500 проходит, потому что в открытом поле пока нет проверки](/materials/guild-of-heroes/img/lab1/1_OOP_12.webp)
 
 Пока `Hero` только хранит данные и не защищает своё состояние. Даже урон вычисляется снаружи:
 
@@ -987,8 +990,6 @@ Hero artem = new Hero("Артём", 120);
 
 ## 28. Частые ошибки
 
-![OOP](/materials/guild-of-heroes/img/lab1/1_OOP_13.webp)
-
 ### Ошибка 1. Забыли `new`
 
 Неправильно:
@@ -997,7 +998,7 @@ Hero artem = new Hero("Артём", 120);
 Hero yaroslav = Hero("Ярослав", 100);
 ```
 
-![OOP](/materials/guild-of-heroes/img/lab1/1_OOP_15a.webp)
+![Вызов Hero без new ошибочен. Для создания объекта нужно написать new Hero с аргументами](/materials/guild-of-heroes/img/lab1/1_OOP_15a.webp)
 
 Правильно:
 
@@ -1021,7 +1022,7 @@ public Hero(string name, int health)
 Hero hero = new Hero();
 ```
 
-![OOP](/materials/guild-of-heroes/img/lab1/1_OOP_15b.webp)
+![Ошибка CS7036. После объявления конструктора Hero требуется передать имя и здоровье](/materials/guild-of-heroes/img/lab1/1_OOP_15b.webp)
 
 Наш конструктор требует два аргумента.
 
@@ -1047,7 +1048,7 @@ Hero hero = new Hero(100, "Иван");
 Hero(string name, int health)
 ```
 
-![OOP](/materials/guild-of-heroes/img/lab1/1_OOP_15c.webp)
+![Ошибка CS1503. Первым аргументом Hero ожидает строку с именем, вторым число со здоровьем](/materials/guild-of-heroes/img/lab1/1_OOP_15c.webp)
 
 Поэтому первым должно идти имя, а вторым — здоровье:
 
@@ -1178,7 +1179,7 @@ git push
 
 Не копируйте класс `Hero` с заменой названий.
 
-![OOP](/materials/guild-of-heroes/img/lab1/1_OOP_16.webp)
+![У книги свои поля: название, автор, число страниц и год издания](/materials/guild-of-heroes/img/lab1/1_OOP_16.webp)
 
 Сначала ответьте на вопрос:
 
@@ -1370,7 +1371,8 @@ new SomeObject(..., 0)
 
 Как связаны изученные понятия?
 
-![OOP](/materials/guild-of-heroes/img/lab1/1_OOP_17.webp)
+![Конструктор даёт Ярославу 100 здоровья. После изменения его объекта итоговое здоровье Ярослава равно 75, Анастасии 90, Артёма 120](/materials/guild-of-heroes/img/lab1/1_OOP_17-v2.webp)
+_После `yaroslav.Health = 75` здоровье Ярослава стало `75`. У Анастасии и Артёма оно осталось прежним._
 
 Класс описывает структуру объектов, `new` создаёт объект, конструктор задаёт его начальное состояние, а каждый объект хранит собственные данные.
 

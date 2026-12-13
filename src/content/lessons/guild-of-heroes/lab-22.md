@@ -62,7 +62,7 @@ demo: false
 
 ### 1. Мир живёт, пока работает программа
 
-Замените тело `Probe.Run`:
+В `Probe.cs` замените метод `Run` целиком кодом ниже.
 
 ```csharp
 public static void Run() {
@@ -80,7 +80,7 @@ public static void Run() {
 }
 ```
 
-Включите пробу и запустите:
+В `Program.cs` раскомментируйте `Probe.Run();`, выполните `dotnet run` и сравните вывод с примером.
 
 ```text
 >>> Проба <<<
@@ -93,7 +93,7 @@ public static void Run() {
 
 Чтобы состояние пережило перезапуск, его нужно записать туда, где оно останется: в **файл**.
 
-Выключите пробу и очистите `Run`.
+Выйдите из окна гильдии пунктом `0` и завершите программу. В `Program.cs` закомментируйте `Probe.Run();`, в `Probe.cs` очистите тело `Run`.
 
 ### 2. Файл и путь
 
@@ -111,7 +111,7 @@ public static void Run() {
 
 **`Path.Combine`** вместо `"saves/" + "shift.json"`: в Windows части пути разделяются `\`, в Linux и macOS — `/`. `Combine` поставит нужный знак сам. В Git Bash на Windows вы увидите `saves\shift.json`.
 
-Путь `saves\shift.json` — **относительный**: он отсчитывается от текущей папки, из которой запущена программа. При `dotnet run` это папка проекта. Значит, папка `saves` появится рядом с `Program.cs`.
+Путь `saves\shift.json` — **относительный**: он отсчитывается от текущей папки процесса. Если выполнить `dotnet run` из папки проекта, каталог `saves` появится рядом с `Program.cs`.
 
 Файлы живут вне программы, и с ними может случиться то, чего программа не контролирует:
 
@@ -124,7 +124,7 @@ public static void Run() {
 
 Это не ошибки данных, как в №16, и не предметный отказ. Это **отказ окружения**: программа всё сделала правильно, но диск сказал «нет». Программа не должна от этого падать.
 
-![Путь, папка, файл: кто что делает и какие исключения бросает](/materials/guild-of-heroes/img/lab22/schema-01-file-path-exceptions.webp)
+![Path.Combine собирает путь, Directory создаёт папку, File записывает текст. TryRun обрабатывает ошибки ввода-вывода и доступа.](/materials/guild-of-heroes/img/lab22/schema-01-file-path-exceptions-v2.webp)
 
 ### 3. Один помощник на все ошибки файлов
 
@@ -139,13 +139,15 @@ namespace GuildOfHeroes.Services;
 
 public static class TextArchive {
     public static bool TryWrite(string path, string text, out string error) {
-        return TryRun(() => {
-            string? folder = Path.GetDirectoryName(path);
-            if (!string.IsNullOrEmpty(folder)) {
-                Directory.CreateDirectory(folder);
-            }
-            File.WriteAllText(path, text);
-        }, out error);
+        return TryRun(() => WriteText(path, text), out error);
+    }
+
+    private static void WriteText(string path, string text) {
+        string? folder = Path.GetDirectoryName(path);
+        if (!string.IsNullOrEmpty(folder)) {
+            Directory.CreateDirectory(folder);
+        }
+        File.WriteAllText(path, text);
     }
 
     private static bool TryRun(Action action, out string error) {
@@ -164,11 +166,11 @@ public static class TextArchive {
 }
 ```
 
-**`TryRun`** — тот самый единственный помощник. Он принимает **действие** (`Action` из №17), выполняет его внутри `try` и переводит исключения файлов в ответ «нет» с понятным текстом. Любой будущий метод работы с файлами — запись, копирование, чтение в №23 — передаёт сюда своё действие в виде лямбды и не пишет собственных `catch`.
+**`TryRun`** принимает действие (`Action` из №17), выполняет его внутри `try` и переводит исключения файлов в ответ `false` с текстом ошибки. В шаге 7 передадим сюда замену снимка, а в №23 добавим чтение.
 
 `catch (IOException ex)` ловит и всех **наследников** `IOException`: `DirectoryNotFoundException`, `FileNotFoundException` и другие. Вспомните №11: наследник **является** родителем.
 
-**`TryWrite`** перед записью создаёт папку: `Path.GetDirectoryName("saves\shift.json")` — это `saves`. Если путь без папки (`"report.txt"`), `GetDirectoryName` вернёт пустую строку — создавать нечего.
+**`TryWrite`** вызывает `WriteText`, который перед записью создаёт папку. На Windows `Path.GetDirectoryName(@"saves\shift.json")` вернёт `saves`. Для пути `"report.txt"` метод вернёт пустую строку, и создавать папку не понадобится.
 
 Метод назван `Try…` и возвращает `bool` с `out`-параметром — как `int.TryParse` с №9. Окно спросит, получилось ли, и покажет `error`, если нет.
 
@@ -214,7 +216,7 @@ public static bool TrySaveReport(GuildWorld world, string path, out string error
 
 Для программы нужна вторая копия — такая, из которой можно восстановить объекты. В .NET есть готовый **сериализатор** — он превращает объект в текст формата **JSON**. Попробуем отдать ему наши объекты напрямую.
 
-В начало `Probe.cs` добавьте `using System.Text.Json;` и замените тело `Run`:
+В начало `Probe.cs` добавьте `using System.Text.Json;`. Замените метод `Run` целиком кодом ниже.
 
 ```csharp
 public static void Run() {
@@ -232,30 +234,30 @@ public static void Run() {
 }
 ```
 
-Запустите. Первая строка — полностью:
+В `Program.cs` раскомментируйте `Probe.Run();` и выполните `dotnet run`. Первая строка JSON будет такой:
 
 ```text
-{"Id":201,"Name":"Сухой канал"}
+{"Id":201,"Name":"\u0421\u0443\u0445\u043E\u0439 \u043A\u0430\u043D\u0430\u043B"}
 ```
 
-Вторая — длинная, вот её начало и конец:
+Во второй строке много полей. Ниже часть вывода с пропусками, обозначенными многоточиями:
 
 ```text
-{"Id":101,"Title":"Вер...","MinHealth":100,"Reward":30,"AssignedHero":{"Id":5,...,"Experience":50,...},"Status":2,"Challenge":null}
+{"Id":101,"Title":"\u0412…","MinHealth":100,"Reward":30,"AssignedHero":{"Id":5,…,"Experience":50,…},"Status":2,"Challenge":null}
 ```
 
 Четыре неприятности:
 
-1. **У экспедиции пропало почти всё.** Сериализатор записывает только **открытые свойства** с `get`. Участники, поручения, журналы лежат в `private` полях — их он не видит. Инкапсуляция работает и здесь.
-2. **Внутри поручения — целый Сергей.** Свойство `AssignedHero` — ссылка на объект, и сериализатор записал этот объект полностью. Сохраним все поручения — получим несколько копий Сергея, по одной на каждое его поручение. А при чтении — несколько **разных** Сергеев.
+1. **У экспедиции пропало почти всё.** С настройками по умолчанию сериализатор читает публичные свойства с `get`. Списки участников, поручений и записей хранятся в закрытых полях и поэтому не попали в JSON.
+2. **Внутри поручения — данные Сергея.** Через свойство `AssignedHero` сериализатор прочитал публичные свойства героя. Если сохранить все поручения так же, данные Сергея будут продублированы в каждом поручении, где он указан.
 3. **`"Status":2`** — перечисление записалось числом. Добавят в `QuestStatus` новое значение в начало — и все старые файлы поменяют смысл.
-4. **`Су…`** — русские буквы спрятаны в коды. Файл правильный, но человек его не прочитает.
+4. **`\u0421\u0443…`** — экранированная запись букв «Су…». При чтении JSON сериализатор восстановит исходное название. В шаге 7 настроим вывод, чтобы название читалось и в текстовом редакторе.
 
-Выключите пробу и очистите `Run`. Строку `using System.Text.Json;` оставьте.
+Выйдите из окна гильдии пунктом `0` и завершите программу. В `Program.cs` закомментируйте `Probe.Run();`, в `Probe.cs` очистите тело `Run`. Строку `using System.Text.Json;` оставьте.
 
 Вывод: сохранять нужно не сами объекты, а **специальные классы для сохранения**, где всё открыто, ничего лишнего и связи записаны **номерами**.
 
-![Объект и его JSON: что видит сериализатор, а что — нет](/materials/guild-of-heroes/img/lab22/schema-02-object-vs-dto.webp)
+![У экспедиции №201 в прямом JSON остаются Id и Name. У поручения №101 DTO хранит номер Сергея и статус словом.](/materials/guild-of-heroes/img/lab22/schema-02-object-vs-dto-v2.webp)
 
 ### 6. DTO: данные для переноса
 
@@ -356,7 +358,37 @@ public class SaveData {
 
 ### 7. Из объектов — в данные, из данных — в JSON
 
-Осталось переложить мир в DTO и отдать сериализатору. Это работа сервиса. Создайте `Services/SaveStore.cs`:
+При прерванной записи предыдущий снимок должен сохраниться. Допишите в класс `TextArchive` метод ниже. Он пишет готовый JSON во временный файл в той же папке и переносит его на место основного только после успешной записи.
+
+```csharp
+public static bool TryWriteSnapshot(string path, string json, string? backup, out string error) {
+    return TryRun(() => {
+        string target = Path.GetFullPath(path);
+        string? folder = Path.GetDirectoryName(target);
+        if (folder == null) {
+            throw new IOException("Укажите путь к файлу снимка.");
+        }
+        string temporaryPath = Path.Combine(folder, $"{Guid.NewGuid():N}.tmp");
+
+        try {
+            WriteText(temporaryPath, json);
+            if (File.Exists(target)) {
+                File.Replace(temporaryPath, target, backup);
+            } else {
+                File.Move(temporaryPath, target);
+            }
+        } finally {
+            if (File.Exists(temporaryPath)) {
+                File.Delete(temporaryPath);
+            }
+        }
+    }, out error);
+}
+```
+
+При первом сохранении `File.Move` даёт временному файлу имя снимка. При следующих `File.Replace` заменяет существующий снимок. Третий аргумент — путь для предыдущей версии. Пока передаём `null`, в шаге 11.2 добавим путь резервной копии. `finally` убирает временный файл, если он остался после операции. При ошибке записи во временный файл до замены основного снимка дело не дойдёт.
+
+Осталось переложить мир в DTO и отдать сериализатору. Создайте `Services/SaveStore.cs`.
 
 ```csharp
 using System.Text.Encodings.Web;
@@ -400,7 +432,7 @@ public static class SaveStore {
 
     public static bool TrySave(GuildWorld world, string path, out string error) {
         string json = ToJson(ToData(world));
-        return TextArchive.TryWrite(path, json, out error);
+        return TextArchive.TryWriteSnapshot(path, json, null, out error);
     }
 }
 ```
@@ -409,7 +441,7 @@ public static class SaveStore {
 
 - **`ToData`** — мир → DTO. Обходит копии списков гильдии, доски и журнала и для каждого объекта вызывает помощника-переводчика (их напишем ниже).
 - **`ToJson`** — DTO → текст. **`JsonSerializer.Serialize(объект, настройки)`** — сериализатор из `System.Text.Json`. Настройки: `WriteIndented` — каждое свойство с новой строки и с отступом, чтобы файл читался; `Encoder` — **не прятать** русские буквы в коды. Слово `Unsafe` в имени пугает зря: «небезопасно» это только для вставки текста прямо в веб-страницу. Для файла на диске — то, что нужно.
-- **`TrySave`** — текст → файл через помощника из шага 3. Ни одного `catch` в `SaveStore` нет.
+- **`TrySave`** записывает JSON через `TextArchive.TryWriteSnapshot`. Ошибки файлов обрабатывает общий `TryRun`.
 
 `static readonly` — поле, которое задаётся один раз и больше не меняется (№10). `const` здесь не подойдёт: `Path.Combine` вычисляется при запуске, а `const` должен быть известен компилятору.
 
@@ -479,7 +511,7 @@ private static ExpeditionData ToExpeditionData(Expedition expedition) {
 
 Наблюдения и накладные экспедиции пока не сохраняются — это ваш самостоятельный шаг 11.1.
 
-![Мир → DTO → JSON → файл: три шага SaveStore](/materials/guild-of-heroes/img/lab22/schema-03-save-pipeline.webp)
+![SaveStore превращает мир в DTO и JSON. TextArchive записывает JSON во временный файл и переносит его на место снимка.](/materials/guild-of-heroes/img/lab22/schema-03-save-pipeline-v2.webp)
 
 ### 8. Пункт «Сохранить»
 
@@ -527,7 +559,7 @@ private void SaveShift() {
 
 Окно не знает ни про файлы, ни про JSON — оно просит сервисы и показывает ответ.
 
-![Снимок и отчёт сохраняются отдельными попытками, у каждой свой результат и текст ошибки](/materials/guild-of-heroes/img/lab22/schema-05-two-save-results.webp)
+![Пункт 7 запускает отдельные попытки записи снимка и отчёта. Окно показывает результат каждой попытки.](/materials/guild-of-heroes/img/lab22/schema-05-two-save-results-v2.webp)
 
 Снимки — это данные работы программы, а не её код. В Git их хранить не нужно. Откройте `.gitignore` в корне проекта и допишите строку:
 
@@ -594,7 +626,7 @@ saves/
 
 Внизу, в залитом зале, хлопнула ставня. Ярослав спустился закрыть её — и замер на последней ступеньке.
 
-![Елена при свече сохраняет снимок, Артём читает JSON через её плечо](/materials/guild-of-heroes/img/lab22/02-elena-saves-snapshot.webp)
+![Елена сохраняет снимок при свече. На экране Артём видит имя Сергея и его опыт, записанный числом 75.](/materials/guild-of-heroes/img/lab22/02-elena-saves-snapshot-v2.webp)
 
 ### 9. Трассировка: предскажите вывод
 
@@ -616,13 +648,20 @@ quest.Id = 105;
 Console.WriteLine(quest.AssignedHeroId);
 Console.WriteLine(quest.Status == "");
 
-File.WriteAllText("blocked", "x");
-Console.WriteLine(TextArchive.TryWrite(Path.Combine("blocked", "a.txt"), "проба", out string error));
+string trialFolder = Directory.CreateTempSubdirectory("guild-io-").FullName;
+string blocked = Path.Combine(trialFolder, "blocked");
+try {
+    File.WriteAllText(blocked, "x");
+    Console.WriteLine(TextArchive.TryWrite(Path.Combine(blocked, "a.txt"), "проба", out string error));
+} finally {
+    File.Delete(blocked);
+    Directory.Delete(trialFolder);
+}
 ```
 
 1. Запишите в README все строки вывода. Сколько их?
 2. Объясните последнюю строку: почему `TryWrite` не смог создать файл и почему программа **не упала**?
-3. Вставьте фрагмент в `Probe.Run`, запустите, сравните.
+3. Вставьте фрагмент в тело `Run` в `Probe.cs`. В `Program.cs` раскомментируйте `Probe.Run();`, выполните `dotnet run` и сравните вывод с прогнозом.
 
 <details>
 <summary>Самопроверка — после запуска</summary>
@@ -637,11 +676,11 @@ True
 False
 ```
 
-Семь строк. Допишите в конец `Console.WriteLine(error);` — увидите причину отказа словами системы. `GetFileName` — имя с расширением, `GetExtension` — расширение с точкой, `GetDirectoryName` — всё до последнего разделителя. Сериализатор без настроек пишет всё в одну строку в порядке объявления свойств. Незаполненный `int` — 0, незаполненная строка — `""` благодаря `= ""`. Файл `blocked` занял место, где должна быть папка: `Directory.CreateDirectory("blocked")` бросил `IOException`, помощник `TryRun` поймал его и вернул `false`.
+Семь строк. Чтобы увидеть сообщение системы, добавьте `Console.WriteLine(error);` внутри `try`, сразу после вывода результата `TryWrite`. `GetFileName` возвращает имя с расширением, `GetExtension` — расширение с точкой, `GetDirectoryName` — путь до последнего разделителя. Сериализатор без настроек пишет всё в одну строку. `AssignedHeroId` получает начальное значение 0, а пустой `Status` задан в DTO через `= ""`. В отдельной временной папке файл `blocked` занял место каталога. Вызов `Directory.CreateDirectory` бросил `IOException`, помощник `TryRun` вернул `false`. Блок `finally` убирает созданные для пробы файл и папку.
 
 </details>
 
-Удалите учебный файл: `rm blocked`. Выключите пробу и очистите `Run`.
+Выйдите из окна гильдии пунктом `0` и завершите программу. В `Program.cs` закомментируйте `Probe.Run();`, а в `Probe.cs` очистите тело `Run`. Сохраните строки `using System.Text.Json;` и `using GuildOfHeroes.Services.Dto;` для №23.
 
 ### 10. Найдите две ошибки
 
@@ -698,12 +737,12 @@ grep -c '"Name": "Сергей"' saves/shift.json
 <details>
 <summary>Самопроверка — после своей попытки</summary>
 
-1. Сериализатор по умолчанию записывает только **свойства** — с `get` и `set`. Поля (`public int Id;`) он пропускает. DTO пишут свойствами: `public int Id { get; set; }`.
-2. Сергей записан один раз в `Heroes` и ещё четыре раза внутри поручений №101, №102, №103 и №106 — каждый раз **полностью**, как в пробе шага 5. При чтении сериализатор создаст пять **разных** объектов «Сергей»: опыт за новое поручение получит один из них, а гильдия будет показывать другого. DTO зависит от модели — стрелка, которой в данных быть не должно. Исправление: `int AssignedHeroId` и номер вместо ссылки.
+1. С настройками по умолчанию сериализатор записывает публичные свойства с `get`. Поля вроде `public int Id;` он пропускает. Восстановите свойства DTO, например `public int Id { get; set; }`.
+2. Сергей записан один раз в `Heroes` и ещё четыре раза внутри поручений №101, №102, №103 и №106. Если читать файл с изменённым `QuestData`, сериализатор попытается создать абстрактный `Hero` и бросит `NotSupportedException`. Если читать этот же файл с обычным DTO из шага 6, неизвестное поле `AssignedHero` будет пропущено. `AssignedHeroId` останется равным 0, и загрузчик из №23 отклонит выполненное поручение без исполнителя. Верните свойство `int AssignedHeroId`, запись `quest.AssignedHero.Id` и уберите зависимость DTO от моделей.
 
 </details>
 
-![Пять одинаковых Сергеев выходят из одного сундука](/materials/guild-of-heroes/img/lab22/meme-02-five-sergeys.webp)
+![Пять копий Сергея в сундуке shift.json. Подпись «Герой один. Записей пять.»](/materials/guild-of-heroes/img/lab22/meme-02-five-sergeys-v2.webp)
 
 ### 11. Самостоятельный шаг
 
@@ -711,7 +750,7 @@ grep -c '"Name": "Сергей"' saves/shift.json
 
 Сейчас в `shift.json` у экспедиции №201 пусто: `"Observations": []`, `"Supplies": []`. Допишите в `ToExpeditionData` два цикла: по `expedition.GetObservations()` — в `ObservationData`, по `expedition.GetSupplies()` — в `SupplyData`.
 
-Проверьте:
+Выполните `dotnet run`, выберите в окне гильдии `7` и убедитесь, что снимок сохранён. Выйдите через `0`, завершите программу и в Git Bash выполните:
 
 ```bash
 grep -c '"Item"' saves/shift.json
@@ -722,14 +761,11 @@ grep -c '"Place"' saves/shift.json
 
 #### 11.2. Предыдущий снимок не пропадает
 
-`File.WriteAllText` заменяет файл целиком. Если сохранение прервётся на середине — пропадёт и старый снимок. Сделайте **резервную копию**:
+В шаге 7 мы уже пишем в отдельный файл. Теперь сохраните предыдущую версию при замене основного снимка. В `SaveStore.TrySave` вычислите путь через `Path.ChangeExtension(path, ".bak.json")` и передайте его третьим аргументом в `TextArchive.TryWriteSnapshot`. Для `saves/shift.json` получится `saves/shift.bak.json`. Когда основного файла ещё нет, помощник создаст первый снимок. При следующей записи `File.Replace` поместит предыдущий снимок в резервную копию.
 
-1. В `TextArchive` добавьте `public static bool TryCopy(string from, string to, out string error)` — одна строка: `File.Copy(from, to, true)` (третий параметр — «заменить, если есть»), переданная в `TryRun`. Свой `try` не пишите.
-2. В `SaveStore.TrySave` **до** записи: если файл `path` уже существует (`File.Exists`), скопируйте его в `Path.ChangeExtension(path, ".bak.json")` — получится `saves\shift.bak.json`. Не удалось скопировать — вернуть `false` и не трогать старый снимок.
+Выполните `dotnet run` и выберите `7`. Затем завершите поручение №106 через `4`, `106`, `201` и снова выберите `7`. Выйдите через `0` и завершите программу. В `saves/shift.json` опыт Сергея равен 75, а в `saves/shift.bak.json` — 50. Файл `saves/report.txt` показывает состояние после второго сохранения.
 
-Сохраните дважды и проверьте: `ls saves` показывает `shift.json`, `shift.bak.json`, `report.txt`.
-
-В README объясните: почему `TryCopy` не нуждается в собственном `catch`?
+В README объясните, зачем записывать новый снимок во временный файл перед заменой основного.
 
 ### 12. Перенос в личный проект
 
@@ -755,7 +791,7 @@ public class LoanData {
 
 ### 13. Итоговый запуск
 
-`// Probe.Run();` закомментирована. Удалите папку `saves`, если она осталась от проб (`rm -r saves`). `dotnet run`, введите: `4`, `106`, `201`; `7`; `0`:
+Убедитесь, что в `Program.cs` вызов `Probe.Run();` закомментирован. Если файлы прежних запусков из `saves` нужны, скопируйте их в отдельную папку. Выполните `dotnet run` из папки проекта и введите `4`, `106`, `201`, затем `7` и `0`.
 
 ```text
 >>> Гильдия героев: окно приёма открыто <<<
@@ -873,11 +909,19 @@ git push
 
 #### Д.1. Имена свойств в стиле веба
 
-Добавьте в `ToJson` настройку `options.PropertyNamingPolicy = JsonNamingPolicy.CamelCase;` и сохраните. Как изменились имена в файле (`"Id"` → ?, `"AssignedHeroId"` → ?)? Почему так принято в веб-сервисах? Что придётся помнить при чтении такого файла в №23? Верните как было.
+Добавьте в `ToJson` настройку `options.PropertyNamingPolicy = JsonNamingPolicy.CamelCase;`. В тело `Run` в `Probe.cs` временно вставьте строку:
+
+```csharp
+Console.WriteLine(SaveStore.ToJson(SaveStore.ToData(WorldSetup.Create())));
+```
+
+Раскомментируйте `Probe.Run();` в `Program.cs` и выполните `dotnet run`. Сравните вывод с обычным JSON. Как изменились имена `"Id"`, `"AssignedHeroId"`, `"Version"` и `"Heroes"`? В №23 обычный вызов `Deserialize<SaveData>(json)` сопоставляет имена с учётом регистра. Проба выводит JSON в консоль, поэтому файл `saves/shift.json` остаётся пригодным для №23. Выйдите через пункт `0`, завершите программу, уберите настройку `CamelCase`, закомментируйте `Probe.Run();` и очистите тело `Run`.
 
 #### Д.2. Перечисления словами без ToString
 
-Вместо ручного `quest.Status.ToString()` можно попросить сериализатор писать имена перечислений сам: `options.Converters.Add(new JsonStringEnumConverter());` — и сделать в DTO свойство типа `QuestStatus`. Попробуйте. Какую зависимость это добавит в `QuestData`? Почему в нашем проекте строка оказалась проще?
+В `SaveStore.cs` временно добавьте `using System.Text.Json.Serialization;`, а в `ToJson` перед вызовом `Serialize` — `options.Converters.Add(new JsonStringEnumConverter());`. В `QuestData.cs` подключите `GuildOfHeroes.Models` и замените объявление статуса на `public QuestStatus Status { get; set; }`. В `ToQuestData` измените присваивание на `data.Status = quest.Status;`.
+
+Снова вставьте фрагмент из Д.1 в тело `Run`, раскомментируйте `Probe.Run();` и выполните `dotnet run`. В выводе найдите `"Status": "Completed"`. Какую зависимость получил `QuestData`? После проверки выйдите через пункт `0` и завершите программу. Верните строковое свойство и `quest.Status.ToString()`, удалите преобразователь и добавленные директивы `using`. Закомментируйте `Probe.Run();` и очистите тело `Run`.
 
 #### Д.3. Журнал смены, который дописывается
 
@@ -889,7 +933,7 @@ git push
 
 #### Services/TextArchive.cs
 
-Полностью — в шагах 3 и 4: `TryWrite`, `BuildReport`, `TrySaveReport` и закрытый помощник `TryRun` — единственное место с `try`/`catch` для файлов. `TryCopy` — в самостоятельном шаге ниже.
+Полностью — в шагах 3, 4 и 7. `TryWrite` записывает текст отчёта, `TryWriteSnapshot` заменяет снимок через временный файл. Оба вызывают `WriteText` для записи и обрабатывают ошибки через `TryRun`.
 
 #### Services/Dto
 
@@ -902,15 +946,9 @@ git push
 
 ```csharp
 public static bool TrySave(GuildWorld world, string path, out string error) {
-    if (File.Exists(path)) {
-        string backup = Path.ChangeExtension(path, ".bak.json");
-        if (!TextArchive.TryCopy(path, backup, out error)) {
-            return false;
-        }
-    }
-
     string json = ToJson(ToData(world));
-    return TextArchive.TryWrite(path, json, out error);
+    string backup = Path.ChangeExtension(path, ".bak.json");
+    return TextArchive.TryWriteSnapshot(path, json, backup, out error);
 }
 
 // в ToExpeditionData, перед return:
@@ -928,13 +966,6 @@ foreach (SupplyEntry entry in expedition.GetSupplies()) {
     supply.Quantity = entry.Quantity;
     supply.Signer = entry.Signer;
     data.Supplies.Add(supply);
-}
-```
-
-```csharp
-// TextArchive
-public static bool TryCopy(string from, string to, out string error) {
-    return TryRun(() => File.Copy(from, to, true), out error);
 }
 ```
 

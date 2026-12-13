@@ -1,0 +1,69 @@
+---
+import { url } from '../lib/paths';
+import { downloadSize } from '../lib/download-sizes';
+
+const images = 'materials/mediahub/downloads/pixelport-images.zip';
+---
+<div class="mediahub-setup">
+  <p>На своём компьютере с Windows выполни эти шаги до первой пары. В аудитории проверь, что всё работает. Если чего-то нет, обратись к преподавателю.</p>
+  <ol>
+    <li>Установи <a href="https://code.visualstudio.com/download">Visual Studio Code</a>. Для обычного ПК с Windows выбирай <strong>User Installer x64</strong>.</li>
+    <li>В VS Code нажми <kbd>Ctrl+Shift+X</kbd>, найди <a href="https://marketplace.visualstudio.com/items?itemName=ritwickdey.LiveServer">Live Server</a> от Ritwick Dey и нажми <strong>Install</strong>. Через это расширение ты будешь открывать сайт.</li>
+    <li>Установи <a href="https://git-scm.com/install/windows">Git for Windows</a> со стандартными настройками. Вместе с Git появится терминал <strong>Git Bash</strong>.</li>
+    <li>Открой Microsoft Edge или установи <a href="https://www.google.com/chrome/">Google Chrome</a>. Одного браузера достаточно.</li>
+    <li>Войди в свой аккаунт на <a href="https://github.com/">GitHub</a>. Если аккаунта ещё нет, <a href="https://github.com/signup">зарегистрируйся</a> и подтверди почту. На первой паре ты опубликуешь страницу игры на GitHub Pages.</li>
+    <li>Скачай <a href={url(images)} download>изображения PixelPort (ZIP, {downloadSize(images)})</a>. Распакуй архив. Внутри папки <code>img</code> должны быть <code>logo-mark.svg</code> и обложки игр. В проект ты скопируешь всю папку на шаге 1 работы №1.</li>
+  </ol>
+  <p><strong>Проверь себя.</strong> Перезапусти VS Code. В меню «Терминал» открой новый терминал и через стрелку рядом с «+» выбери Git Bash.</p>
+  <ul>
+    <li>Выполни <code>git --version</code>. Если видишь <code>git version</code> и номер версии, Git готов к работе.</li>
+    <li>Выполни <code>code --version</code>. Если вместо версии видишь <code>command not found</code>, на занятии открой папку проекта вручную через <strong>File → Open Folder</strong>.</li>
+    <li>Убедись, что Live Server есть в списке установленных расширений. Если видишь кнопку <strong>Enable</strong> («Включить»), нажми её.</li>
+    <li>В браузере нажми <kbd>F12</kbd> и проверь, что открылись инструменты разработчика.</li>
+  </ul>
+  <p>За общим компьютером прочитай <a href={url('materials/mediahub/Памятка_общего_компьютера.md')}>памятку</a>. После создания проекта проверь имя и почту автора перед первым коммитом.</p>
+  <details>
+    <summary>Что установить позже — к работам №7, 14 и 17</summary>
+    <ul>
+      <li><strong>№7 · TypeScript.</strong> Установи <a href="https://nodejs.org/en/blog/release/v24.22.2">Node.js 24.22.2 LTS</a> вместе с npm по <a href={url('materials/mediahub/setup/Настройка_ноутбука_к_работе_07.md')}>инструкции для Windows</a>. В Git Bash проверь <code>node --version</code> и <code>npm --version</code>. В работе используются <code>v24.22.2</code> и <code>11.19.1</code>. TypeScript установишь в проект на занятии.</li>
+      <li><strong>№14 · Сервер на C#.</strong> На странице <a href="https://dotnet.microsoft.com/en-us/download/dotnet/10.0">.NET 10</a> выбери <strong>SDK</strong>. Одного Runtime для разработки недостаточно. В VS Code установи <a href="https://marketplace.visualstudio.com/items?itemName=ms-dotnettools.csdevkit">C# Dev Kit</a> от Microsoft и <a href="https://marketplace.visualstudio.com/items?itemName=humao.rest-client">REST Client</a> от Huachao Mao. В выводе <code>dotnet --list-sdks</code> должна быть версия <code>10.0.x</code>.</li>
+      <li><strong>№17 · Базы данных.</strong> На своём компьютере установи <a href="https://www.postgresql.org/download/windows/">PostgreSQL 18</a> с компонентами <strong>PostgreSQL Server</strong> и <strong>Command Line Tools</strong>. Команда <code>psql --version</code> должна показать <code>18.x</code>. Если Git Bash не находит команду при стандартной установке, выполни <code>export PATH="/c/Program Files/PostgreSQL/18/bin:$PATH"</code> и повтори проверку. Данные для подключения к учебной базе выдаст преподаватель.</li>
+    </ul>
+    <p>EF Core и инструмент <code>dotnet-ef</code> подключишь в проект в работе №18. Заранее их устанавливать не нужно.</p>
+  </details>
+</div>
+
+<style>
+  .mediahub-setup {
+    line-height: 1.6;
+    overflow-wrap: anywhere;
+  }
+  p, ol, ul {
+    margin-block: 0.8em;
+  }
+  ol, ul {
+    padding-inline-start: 1.5em;
+  }
+  li + li {
+    margin-top: 0.6em;
+  }
+  ol li::marker, a {
+    color: var(--accent);
+    font-weight: 700;
+  }
+  a {
+    text-decoration: underline;
+    text-underline-offset: 0.15em;
+  }
+  code, kbd {
+    background: var(--surface-raised);
+    color: var(--text);
+    padding: 0.08em 0.25em;
+  }
+  summary {
+    padding-block: 0.6em;
+    border-top: 2px solid var(--border);
+    cursor: pointer;
+    font-weight: 700;
+  }
+</style>

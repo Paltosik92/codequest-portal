@@ -321,6 +321,8 @@ export interface NewGame {
 }
 ```
 
+В `src/api.ts` добавь `NewGame` в существующий `import type { … } from "./models.js"`. Сохрани остальные типы. Импорт в `admin.ts` действует только в этом файле. Проверь `npm run build` из корня проекта.
+
 **Разметка.** В `admin.html` замени весь `<main>`:
 
 ```html
@@ -438,10 +440,11 @@ export async function setupAdminForm(): Promise<void> {
   const form = document.querySelector<HTMLFormElement>("#new-game-form");
   const fields = document.querySelector<HTMLFieldSetElement>("#new-game-fields");
   const genreSelect = document.querySelector<HTMLSelectElement>("#new-genre");
-  if (form === null || fields === null || genreSelect === null) {
+  if (form === null || fields === null || genreSelect === null || form.dataset.ready === "true") {
     return;
   }
 
+  genreSelect.length = 1; // при повторной попытке оставляем только приглашение
   for (const genre of await fetchGenres()) {
     const option = document.createElement("option");
     option.value = genre;
@@ -449,6 +452,7 @@ export async function setupAdminForm(): Promise<void> {
     genreSelect.append(option);
   }
 
+  form.dataset.ready = "true"; // повторная загрузка каталога не добавит обработчики второй раз
   form.addEventListener("submit", async (event) => {
     event.preventDefault();
     showErrors(form, {});
@@ -505,7 +509,9 @@ export function showAdminOffline(): void {
     }
 ```
 
-**Стили.** В `styles.css` перед «Узкими экранами» (номера следующих разделов увеличь на 1):
+Проверь повторный запуск. После заполнения жанров вызови `setupAdminForm()` ещё раз через отладчик или временно повтори вызов в `start()`. Список жанров должен остаться прежним, а одна отправка формы должна дать один POST. Убери временный вызов.
+
+**Стили.** В `styles.css` перед «Узкими экранами» добавь следующий блок.
 
 ```css
 /* ===== 16. Админка ===== */

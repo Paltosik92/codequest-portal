@@ -77,13 +77,14 @@ SELECT other.title,
        COUNT(*) AS common,
        STRING_AGG(tags.name, ', ' ORDER BY tags.name) AS common_tags
 FROM game_tags AS mine
+JOIN games AS origin ON origin.id = mine.games_id
 JOIN game_tags AS theirs ON theirs.tags_id = mine.tags_id
                         AND theirs.games_id <> mine.games_id
 JOIN games AS other ON other.id = theirs.games_id
 JOIN tags ON tags.id = mine.tags_id
 WHERE mine.games_id = 9
-GROUP BY other.id, other.title
-ORDER BY common DESC, other.title
+GROUP BY other.id, other.title, other.genre_id, origin.genre_id
+ORDER BY common DESC, (other.genre_id = origin.genre_id) DESC, other.title
 LIMIT 4;
 ```
 
@@ -98,6 +99,8 @@ LIMIT 4;
 ```
 
 `STRING_AGG(…, ', ' ORDER BY …)` — то же, что `join(", ")` в TypeScript, только для группы строк. Поменяй `9` на `4` (Iron Harbor) — одна игра, Cloud Bakery, общий тег «строительство».
+
+Замени номер исходной игры на `2` (Mossbound). У четырёх игр по одному общему тегу. Первой должна идти Orbital Echo, потому что у неё тот же жанр. Условие совпадения сравнивается до названия, как в LINQ ниже. Верни `9`.
 
 ## Шаг 3. Тот же запрос на LINQ
 

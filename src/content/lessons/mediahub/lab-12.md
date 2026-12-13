@@ -23,9 +23,9 @@ demo: false
 
 **Критерии приёмки**
 
-- [ ] На главной таймер «дн : ч : мин : сек», значения обновляются каждую секунду, всегда по две цифры.
-- [ ] До 20 декабря подпись «До старта распродажи», с 20 декабря по 10 января — «До конца распродажи».
-- [ ] После 10 января подпись «Распродажа завершена», таймер скрыт и больше не пересчитывается.
+- [ ] До начала и во время акции таймер обновляется каждую секунду. У каждого значения минимум две цифры.
+- [ ] До 20.12.2026 00:00 по Москве видна подпись «До старта распродажи», затем «До конца распродажи».
+- [ ] С 10.01.2027 23:59:59 по Москве видна подпись «Распродажа завершена». Таймер скрыт и остановлен. Все три фазы можно показать в опыте 3.
 - [ ] Под баннером блок «Игра дня»: в течение дня одна и та же игра, на следующий день другая.
 - [ ] В библиотеке «Желаемое» показывает игры с горящим сердечком; снятое сердечко сразу убирает игру.
 - [ ] Пустое желаемое — подсказка и ссылка в каталог.
@@ -141,14 +141,18 @@ const PHASE_LABELS = {
   finished: "Распродажа завершена",
 };
 
-export function startSaleTimer(): void {
+export function startSaleTimer(preview?: Date): void {
   const timer = document.querySelector<HTMLDivElement>("#sale-timer");
   if (timer === null) {
     return;
   }
 
+  const startedAt = Date.now();
   const tick = (): void => {
-    const state = getSaleState(new Date());
+    const now = preview === undefined
+      ? new Date()
+      : new Date(preview.getTime() + (Date.now() - startedAt));
+    const state = getSaleState(now);
     setText("#sale-label", PHASE_LABELS[state.phase]);
 
     const time = splitTime(state.msLeft);
@@ -168,6 +172,7 @@ export function startSaleTimer(): void {
 }
 ```
 
+- Без аргумента `startSaleTimer()` использует системное время. Если передать дату, часы пойдут от неё. На каждом тике к начальной дате прибавляется реальное время, прошедшее с запуска.
 - **`PHASE_LABELS[state.phase]`** — подпись выбирается по фазе, без цепочки `if`. Если в объекте забыть одну из фаз, TypeScript заметит (опыт 2).
 - **`tick`** — один «тик» часов: узнать фазу, обновить подпись и четыре числа. Модуль только **показывает**, а считает `sale.ts`.
 - **`setInterval(tick, 1000)`** вызывает `tick` раз в секунду. Но первый вызов будет только через секунду, и всё это время на странице висели бы нули. Поэтому сразу после запуска `tick()` вызывается ещё раз вручную.
@@ -239,7 +244,7 @@ import { pickGameOfDay } from "./sale.js";
 const dealOfDay = document.querySelector<HTMLElement>("#deal-of-day");
 
 function renderDealOfDay(): void {
-  if (dealOfDay === null) {
+  if (dealOfDay === null || games.length === 0) {
     return;
   }
   const game = pickGameOfDay(games, new Date());
@@ -302,14 +307,50 @@ function renderWishlist(): void {
 }
 ```
 
-Чтобы снятое сердечко сразу убирало игру из библиотеки, в общем обработчике кликов, в ветке сердечка, после `saveIds("wishlist", wishlist);` вызови перерисовку:
+Одна игра может оказаться и в каталоге, и в «Игре дня». В `main.ts` внутри общего обработчика замени обе ветки от `const buyButton` до строки с `const removeButton`, оставив саму строку `const removeButton` и всё после неё.
 
 ```ts
+  const buyButton = event.target.closest<HTMLButtonElement>(".buy-button");
+  if (buyButton !== null) {
+    const id = Number(buyButton.dataset.gameId);
+    if (!Number.isSafeInteger(id) || id <= 0) {
+      return;
+    }
+    cart.add(id);
+    saveIds("cart", cart);
+    updateCartCount();
+    const selector = '.buy-button[data-game-id="' + id + '"]';
+    for (const button of document.querySelectorAll<HTMLButtonElement>(selector)) {
+      button.textContent = "В корзине ✓";
+      button.disabled = true;
+    }
+    return;
+  }
+
+  const wishButton = event.target.closest<HTMLButtonElement>(".wish-button");
+  if (wishButton !== null) {
+    const id = Number(wishButton.dataset.gameId);
+    if (!Number.isSafeInteger(id) || id <= 0) {
+      return;
+    }
+    if (wishlist.has(id)) {
+      wishlist.delete(id);
+    } else {
+      wishlist.add(id);
+    }
     saveIds("wishlist", wishlist);
+    const isWished = wishlist.has(id);
+    const selector = '.wish-button[data-game-id="' + id + '"]';
+    for (const button of document.querySelectorAll<HTMLButtonElement>(selector)) {
+      button.setAttribute("aria-pressed", String(isWished));
+      button.textContent = isWished ? "♥" : "♡";
+    }
     renderWishlist();
+    return;
+  }
 ```
 
-На витрине `renderWishlist` сразу выйдет: там нет `#wishlist-grid`. Это тот же приём «одна программа на все страницы», что и с `renderCart` в №11.
+Проверяем номер до записи в хранилище. Если атрибут отсутствует, `Number(undefined)` даст `NaN`. Селектор по `data-game-id` находит все кнопки одной игры. На странице библиотеки `renderWishlist()` убирает снятую с желаемого карточку. На витрине он сразу выходит.
 
 И в самом конце файла добавь два вызова, чтобы получилось:
 
@@ -413,7 +454,8 @@ updateCartCount();
 **`font-variant-numeric: tabular-nums`** делает все цифры шрифта одной ширины. Без этого «1» уже, чем «8», и числа таймера дрожат каждую секунду: ячейка то сжимается, то расширяется. Убери это свойство в DevTools и посмотри на секунды.
 
 > ✅ **Проверь себя:**
-> - Таймер тикает, все значения по две цифры (`07`, а не `7`). Числа не дрожат.
+> - Сверь подпись с текущей датой. Если акция завершилась, проверь тикающий таймер в опыте 3. Секунды выводятся как `07` и не дрожат.
+> - Нажми ♡ у «Игры дня», сними отметку в каталоге. Попробуй покупку из каталога. На обеих карточках одной игры состояния совпадают и сохраняются после F5.
 > - Под баннером «Игра дня» с описанием; F5 не меняет игру. Кнопка «В корзину» на ней работает.
 > - Отметь ♡ у двух игр и открой «Библиотеку»: они там. Сними сердечко у одной — она сразу исчезла. Сними у второй — подсказка «В желаемом пока пусто».
 > - Окно уже 700 px: ячейки таймера делят ширину поровну, «Игра дня» в одну колонку.
@@ -596,7 +638,7 @@ startSaleTimer();
 const dealOfDay = document.querySelector<HTMLElement>("#deal-of-day");
 
 function renderDealOfDay(): void {
-  if (dealOfDay === null) {
+  if (dealOfDay === null || games.length === 0) {
     return;
   }
   const game = pickGameOfDay(games, new Date());
@@ -643,27 +685,40 @@ document.addEventListener("click", (event) => {
 
   const buyButton = event.target.closest<HTMLButtonElement>(".buy-button");
   if (buyButton !== null) {
-    cart.add(Number(buyButton.dataset.gameId));
+    const id = Number(buyButton.dataset.gameId);
+    if (!Number.isSafeInteger(id) || id <= 0) {
+      return;
+    }
+    cart.add(id);
     saveIds("cart", cart);
     updateCartCount();
-    buyButton.textContent = "В корзине ✓";
-    buyButton.disabled = true;
+    const selector = '.buy-button[data-game-id="' + id + '"]';
+    for (const button of document.querySelectorAll<HTMLButtonElement>(selector)) {
+      button.textContent = "В корзине ✓";
+      button.disabled = true;
+    }
     return;
   }
 
   const wishButton = event.target.closest<HTMLButtonElement>(".wish-button");
   if (wishButton !== null) {
     const id = Number(wishButton.dataset.gameId);
+    if (!Number.isSafeInteger(id) || id <= 0) {
+      return;
+    }
     if (wishlist.has(id)) {
       wishlist.delete(id);
     } else {
       wishlist.add(id);
     }
     saveIds("wishlist", wishlist);
-    renderWishlist();
     const isWished = wishlist.has(id);
-    wishButton.setAttribute("aria-pressed", String(isWished));
-    wishButton.textContent = isWished ? "♥" : "♡";
+    const selector = '.wish-button[data-game-id="' + id + '"]';
+    for (const button of document.querySelectorAll<HTMLButtonElement>(selector)) {
+      button.setAttribute("aria-pressed", String(isWished));
+      button.textContent = isWished ? "♥" : "♡";
+    }
+    renderWishlist();
     return;
   }
 
@@ -705,17 +760,17 @@ src/sale-banner.ts(17,28): error TS7053: Element implicitly has an 'any' type be
 
 TypeScript знает, что `state.phase` может быть `"finished"`, и видит, что подписи для этого случая нет. Без проверки 11 января на сайте было бы написано `undefined`. Верни строку.
 
-**Опыт 3. Машина времени.** Ждать декабря не нужно — `getSaleState` берёт время из констант. Временно поменяй в `sale.ts`:
+**Опыт 3. Машина времени.** В `main.ts` временно замени единственный вызов `startSaleTimer();` на такой.
 
 ```ts
-export const SALE_START = new Date("2026-01-01T00:00:00+03:00");
+startSaleTimer(new Date("2026-12-19T23:59:55+03:00"));
 ```
 
-Собери: подпись «До конца распродажи». Теперь поменяй и `SALE_END` на дату в прошлом, например `"2026-01-10T23:59:59+03:00"`: подпись «Распродажа завершена», таймера нет. Верни обе даты. Вот зачем «сейчас» передаётся параметром, а даты вынесены в константы: проверить поведение в любой момент можно за минуту.
+Собери и обнови страницу. За пять секунд надпись сменится с «До старта» на «До конца». Затем по очереди подставь в этот же вызов `2026-12-25T12:00:00+03:00` (идёт отсчёт до конца) и `2027-01-11T12:00:00+03:00` (таймер скрыт). Каждый раз пересобирай проект и нажимай F5. Оставь последний вызов для опытов 4 и 5.
 
-**Опыт 4. Спрятанный, но видимый.** Не возвращая пока даты из опыта 3, удали правило `[hidden]` из CSS. Таймер «завершённой» распродажи **виден** и показывает `00 00 00 00`, хотя скрипт поставил ему `hidden = true`. Посмотри в DevTools → Elements: атрибут `hidden` на месте, а в Styles правило `.timer { display: flex; }` побеждает встроенное `display: none`. Верни правило и даты.
+**Опыт 4. Спрятанный, но видимый.** Временно удали правило `[hidden]` из CSS. В DevTools → Elements проверь, как `.timer { display: flex; }` перебивает скрытие таймера. Верни правило.
 
-**Опыт 5. Таймер, который не останавливается.** Поставь даты из опыта 3 и закомментируй `clearInterval(intervalId);`. В `tick` первой строкой добавь `console.log("tick");`. Открой консоль: счётчик сообщений растёт каждую секунду, хотя на странице ничего не меняется. Верни всё обратно и убери `console.log`.
+**Опыт 5. Таймер, который не останавливается.** В начале `tick` добавь `console.log("tick");`. В завершённой фазе после F5 увидишь одно сообщение. Закомментируй `clearInterval(intervalId);`, пересобери и обнови страницу. Сообщения повторяются каждую секунду. Верни `clearInterval`, убери лог и восстанови `startSaleTimer();` без аргумента. Пересобери проект.
 
 ## Дополнительные квесты
 
@@ -751,7 +806,7 @@ git commit -m "Add sale countdown, game of the day and wishlist page"
 git push
 ```
 
-Проверь на `github.io`: таймер тикает, «Желаемое» на телефоне своё — хранилище у каждого браузера отдельное.
+Проверь на `github.io`, что фаза соответствует сегодняшней дате. «Желаемое» на телефоне своё, у каждого браузера отдельное хранилище.
 
 ## Шпаргалка
 

@@ -72,17 +72,22 @@ git config user.name
 git config user.email
 ```
 
-Если там не ты (общий компьютер!), задай имя **для этого репозитория** — без `--global`: `git config user.name "Иван Иванов"`.
+Если видишь чужие данные, задай свои имя и почту для этого репозитория через `git config --local user.name "Иван Иванов"` и `git config --local user.email "ivan@example.org"`.
 
 ## Шаг 3. Ветки и задачи
 
-Каждый — в своей рабочей копии:
+Выполни только блок своей роли в своей рабочей копии.
+
+**Студент 1**
 
 ```bash
-git switch main
-git pull
-git switch -c feature/new-badge       # студент 1
-git switch -c feature/rating-words    # студент 2
+git switch main && git pull --ff-only && git switch -c feature/new-badge
+```
+
+**Студент 2**
+
+```bash
+git switch main && git pull --ff-only && git switch -c feature/rating-words
 ```
 
 `git switch -c` создаёт ветку и сразу переключается в неё. `git branch` покажет все ветки, текущая — со звёздочкой.
@@ -168,13 +173,18 @@ export function describeRating(rating: number | null): string {
 
 ### Оба: коммит и отправка ветки
 
+Проверь `git branch --show-current`. Выполни только свой блок. Если сборка не прошла, исправь ошибки до коммита.
+
+**Студент 1** в `feature/new-badge`
+
 ```bash
-npm run build
-git add .
-git commit -m "Mark new releases on game cards"         # студент 1
-git commit -m "Describe game rating in words on cards"   # студент 2
-git push -u origin feature/new-badge                     # студент 1
-git push -u origin feature/rating-words                  # студент 2
+npm run build && git add . && git commit -m "Mark new releases on game cards" && git push -u origin feature/new-badge
+```
+
+**Студент 2** в `feature/rating-words`
+
+```bash
+npm run build && git add . && git commit -m "Describe game rating in words on cards" && git push -u origin feature/rating-words
 ```
 
 `-u` запоминает связь: дальше в этой ветке хватит просто `git push`. В `main` вы оба ничего не меняли — проверь: `git log --oneline main -1` показывает тот же коммит, что был до работы.
@@ -379,6 +389,8 @@ GitHub не даёт перезаписать чужую работу: в его
 7. Почему «Accept Both» не сработал (опыт 1)? Как ты решал, что оставить?
 8. Почему `js/render.js` не правят руками при конфликте?
 9. Что делает `git merge --abort`? Почему отклонён push в опыте 2?
+
+Перед №27 каждый открывает **свой** PixelPort. Студент 2 выходит из копии проекта студента 1 и возвращается в свой репозиторий после №25. Проверьте `git remote -v`, владельца `origin` и доступ друг друга для ревью.
 
 ## Сдача
 

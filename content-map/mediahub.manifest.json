@@ -7,7 +7,7 @@
       "source": "Осуществление_интеграции_программных_модулей_2027/Практическая работа №01. Страница одной игры.md",
       "sourceSha256": "3b62ed041260f117d3b8bf3755e584a2dd997fac81ebffe1053d8c170fd0511b",
       "target": "src/content/lessons/mediahub/lab-01.md",
-      "sha256": "5415907a74498f56e048934477ab360da02bdb1aac415b1c124c756d08ccd168",
+      "sha256": "9f6dd4c22788a3eb275fde499d6002229cfbf6b1fd5817484c5e6c37479ae4bc",
       "number": 1,
       "slug": "mediahub/lab-01",
       "removedComments": 0,
@@ -56,37 +56,40 @@
       "source": "Осуществление_интеграции_программных_модулей_2027/Практическая работа №05. Ценники и эффекты.md",
       "sourceSha256": "ea7c4091c7931350ecc40d86fba3a795a81806f80bae18f8f2ad6d3bd855d23c",
       "target": "src/content/lessons/mediahub/lab-05.md",
-      "sha256": "d414538ee34ad4626ea0e14aea1c16b972087cd4acbf6eab5f07326d05c995f3",
+      "sha256": "e4887ac60c3d2fc4971b87872de5d65cd5aad045b0246c6220261c7ce516ded3",
       "number": 5,
       "slug": "mediahub/lab-05",
       "removedComments": 0,
       "codeBlocks": 13,
       "images": 5,
-      "tables": 2
+      "tables": 2,
+      "importSha256": "d414538ee34ad4626ea0e14aea1c16b972087cd4acbf6eab5f07326d05c995f3"
     },
     {
       "source": "Осуществление_интеграции_программных_модулей_2027/Практическая работа №06. Адаптивность и релиз витрины.md",
       "sourceSha256": "27389dfe593cee8a5b690447f079a528e045e1543874f1a59a940f797faa8756",
       "target": "src/content/lessons/mediahub/lab-06.md",
-      "sha256": "1905cc7b521aa8fbe209e2b45bd243b34fdab8e11f711c79e50062e72313ca9a",
+      "sha256": "9e965a6430be4a8b5959510b28e961d6ebf9f6fea3f0e4ddfacbf5d11393663a",
       "number": 6,
       "slug": "mediahub/lab-06",
       "removedComments": 0,
       "codeBlocks": 13,
       "images": 7,
-      "tables": 2
+      "tables": 2,
+      "importSha256": "1905cc7b521aa8fbe209e2b45bd243b34fdab8e11f711c79e50062e72313ca9a"
     },
     {
       "source": "Осуществление_интеграции_программных_модулей_2027/Практическая работа №07. Первый TypeScript.md",
       "sourceSha256": "6f2480e9d19d57d42986910dff4dd374e82053300735a4e77bd23c9344af7216",
       "target": "src/content/lessons/mediahub/lab-07.md",
-      "sha256": "8ce151c404662c871d010b4dbc51b6339ccd403aa778e57d7bf4e1a086ddaae4",
+      "sha256": "8ef8947e28476a3e121e9435639e11d092c7e19b091787d8b19f63dc6aadbf60",
       "number": 7,
       "slug": "mediahub/lab-07",
       "removedComments": 0,
       "codeBlocks": 21,
       "images": 4,
-      "tables": 4
+      "tables": 4,
+      "importSha256": "8ce151c404662c871d010b4dbc51b6339ccd403aa778e57d7bf4e1a086ddaae4"
     },
     {
       "source": "Осуществление_интеграции_программных_модулей_2027/Практическая работа №08. Игры как данные.md",
@@ -116,61 +119,66 @@
       "source": "Осуществление_интеграции_программных_модулей_2027/Практическая работа №10. Страница игры по id.md",
       "sourceSha256": "85f231964c2691974ee53fdc09a449ab5a2bbc8cb382258dff6fefae9fd9940a",
       "target": "src/content/lessons/mediahub/lab-10.md",
-      "sha256": "346c026575b67a5ee0c3f19d24d719df6b331b28f3772f1a06a7cbdd10a75e16",
+      "sha256": "de4f14d1b52ebdc89661ccfc6e7a98403a95727045f45e237fbcdfaa8c9c2b84",
       "number": 10,
       "slug": "mediahub/lab-10",
       "removedComments": 0,
       "codeBlocks": 17,
       "images": 4,
-      "tables": 1
+      "tables": 1,
+      "importSha256": "346c026575b67a5ee0c3f19d24d719df6b331b28f3772f1a06a7cbdd10a75e16"
     },
     {
       "source": "Осуществление_интеграции_программных_модулей_2027/Практическая работа №11. Корзина.md",
       "sourceSha256": "33f853c8c9b214e0174e7cec634f4800ec2e40e93025527eec41e97cc97933d4",
       "target": "src/content/lessons/mediahub/lab-11.md",
-      "sha256": "daf27af0224b1943341767480b45cab4be159db74f8ff96235f2b6278c69bfdf",
+      "sha256": "1627751ab1a594ab2c346b3635e6d2d936e384a72d55078c56994cde744ee5a6",
       "number": 11,
       "slug": "mediahub/lab-11",
       "removedComments": 0,
       "codeBlocks": 19,
       "images": 4,
-      "tables": 2
+      "tables": 2,
+      "importSha256": "daf27af0224b1943341767480b45cab4be159db74f8ff96235f2b6278c69bfdf"
     },
     {
       "source": "Осуществление_интеграции_программных_модулей_2027/Практическая работа №12. Распродажа.md",
       "sourceSha256": "5dd1333e6110fca041caa01074561b3c95bb134c63295fbb27a82dcf9961162e",
       "target": "src/content/lessons/mediahub/lab-12.md",
-      "sha256": "08a6860cef9a5f67519c5eb26f5ce66aa4a26cd23baa7aa8266adf2180cf100f",
+      "sha256": "5f5b66f972f7b8d961e9a19442046af2b5ca369b39550dd0670c61b36db76ad7",
       "number": 12,
       "slug": "mediahub/lab-12",
       "removedComments": 0,
       "codeBlocks": 23,
       "images": 5,
-      "tables": 1
+      "tables": 1,
+      "importSha256": "08a6860cef9a5f67519c5eb26f5ce66aa4a26cd23baa7aa8266adf2180cf100f"
     },
     {
       "source": "Осуществление_интеграции_программных_модулей_2027/Практическая работа №13. Каталог из JSON.md",
       "sourceSha256": "6dc77bd84a0bf11dd6ce6e0a0d87c38b1666ea3d6cdfe76f6371286fd5b66cff",
       "target": "src/content/lessons/mediahub/lab-13.md",
-      "sha256": "a567b4cff345418d2e09441a8633db994d689e211ea64c5bef8aba8b7c6dc635",
+      "sha256": "b1ef0f5817d457049fefb334fb87a449a3993a038cb6d1e70fa8e40c4354121c",
       "number": 13,
       "slug": "mediahub/lab-13",
       "removedComments": 0,
       "codeBlocks": 20,
       "images": 5,
-      "tables": 4
+      "tables": 4,
+      "importSha256": "a567b4cff345418d2e09441a8633db994d689e211ea64c5bef8aba8b7c6dc635"
     },
     {
       "source": "Осуществление_интеграции_программных_модулей_2027/Практическая работа №14. Первый API.md",
       "sourceSha256": "e2c867b2a3d4379ae3d432a9424fd10cdecb9022ac0d2024b2bcff6070483d96",
       "target": "src/content/lessons/mediahub/lab-14.md",
-      "sha256": "f821e3d1c5d79b9c38f75cca3bd58be074ed29d58718ca1f4bb4a0f9cefaab62",
+      "sha256": "5642bec5627705a8a170b9404eefb3da5b75f73fc8678e7c233113420236ab43",
       "number": 14,
       "slug": "mediahub/lab-14",
       "removedComments": 0,
       "codeBlocks": 17,
       "images": 5,
-      "tables": 3
+      "tables": 3,
+      "importSha256": "f821e3d1c5d79b9c38f75cca3bd58be074ed29d58718ca1f4bb4a0f9cefaab62"
     },
     {
       "source": "Осуществление_интеграции_программных_модулей_2027/Практическая работа №15. Маршруты и параметры.md",
@@ -188,181 +196,196 @@
       "source": "Осуществление_интеграции_программных_модулей_2027/Практическая работа №16. Фронтенд + API.md",
       "sourceSha256": "30c734d0ee150462f449462f3ff6f80aaa5ac13b75859308873b328fa90570f2",
       "target": "src/content/lessons/mediahub/lab-16.md",
-      "sha256": "6f1a911f12d1710afafb35e1477ed1815ee0789df0cd34d35b30b51654e40dff",
+      "sha256": "fb034b19190268c73908d6ce409a9680a72a535d739b43539dd88b1fe2bea8f9",
       "number": 16,
       "slug": "mediahub/lab-16",
       "removedComments": 0,
       "codeBlocks": 24,
       "images": 4,
-      "tables": 2
+      "tables": 2,
+      "importSha256": "6f1a911f12d1710afafb35e1477ed1815ee0789df0cd34d35b30b51654e40dff"
     },
     {
       "source": "Осуществление_интеграции_программных_модулей_2027/Практическая работа №17. Проектируем БД магазина.md",
       "sourceSha256": "29886c818a89fd6470d08e174f20f81b1beefca5a759d63db9d141cdccdbef9f",
       "target": "src/content/lessons/mediahub/lab-17.md",
-      "sha256": "7940d80e3d4c8ad1cf0e7995021c37b2349176435e4dcd77fd08721ccde94bea",
+      "sha256": "c1e9737bc0f2ea9381ecd52b0bfe65053df1752a64d3dee471ddd9967430f9b9",
       "number": 17,
       "slug": "mediahub/lab-17",
       "removedComments": 0,
       "codeBlocks": 30,
       "images": 4,
-      "tables": 2
+      "tables": 2,
+      "importSha256": "7940d80e3d4c8ad1cf0e7995021c37b2349176435e4dcd77fd08721ccde94bea"
     },
     {
       "source": "Осуществление_интеграции_программных_модулей_2027/Практическая работа №18. EF Core.md",
       "sourceSha256": "534560716a3469eb75c6b1238205402d8dfd15d847b825fef2e26f2db40b76ef",
       "target": "src/content/lessons/mediahub/lab-18.md",
-      "sha256": "740d84c5b99fb365c8453288ac86df455ad91ca649e65db1878fd0eeffca9734",
+      "sha256": "92e3b11d5e66f596ea3cf71e9e2575c9b61a4f574bd92dff1799435deb207db4",
       "number": 18,
       "slug": "mediahub/lab-18",
       "removedComments": 0,
       "codeBlocks": 35,
       "images": 3,
-      "tables": 2
+      "tables": 2,
+      "importSha256": "740d84c5b99fb365c8453288ac86df455ad91ca649e65db1878fd0eeffca9734"
     },
     {
       "source": "Осуществление_интеграции_программных_модулей_2027/Практическая работа №19. Отзывы и рейтинг.md",
       "sourceSha256": "7f41bd0c8703939b88194486f5c67a0a01bf9b1b8ccbe3d0b86030ae6c7ea740",
       "target": "src/content/lessons/mediahub/lab-19.md",
-      "sha256": "ce8fb4c6acb9e75d4ecf59f951f0c48f257ead816b0f43529d8da0721f75da5b",
+      "sha256": "cc13491c919be8fa1e8e65a7b39976af77fcdbffb28e861d42af3d0163f80395",
       "number": 19,
       "slug": "mediahub/lab-19",
       "removedComments": 0,
       "codeBlocks": 32,
       "images": 4,
-      "tables": 2
+      "tables": 2,
+      "importSha256": "ce8fb4c6acb9e75d4ecf59f951f0c48f257ead816b0f43529d8da0721f75da5b"
     },
     {
       "source": "Осуществление_интеграции_программных_модулей_2027/Практическая работа №20. Админка — новая игра.md",
       "sourceSha256": "7d40cf29807ceb56b44b5f624cf3f6d8caa12a374c7ef956424dbf5569ed7724",
       "target": "src/content/lessons/mediahub/lab-20.md",
-      "sha256": "df2c93da0b15cd24ec325c3b625ad335c0c9c14d324f34305624996c1c7a6ad5",
+      "sha256": "49c5bbed0325f026c773d8f6db4a2d836b89d34f68b21c14e770fa34ec9bc8d2",
       "number": 20,
       "slug": "mediahub/lab-20",
       "removedComments": 0,
       "codeBlocks": 14,
       "images": 4,
-      "tables": 1
+      "tables": 1,
+      "importSha256": "df2c93da0b15cd24ec325c3b625ad335c0c9c14d324f34305624996c1c7a6ad5"
     },
     {
       "source": "Осуществление_интеграции_программных_модулей_2027/Практическая работа №21. Админка — правка, скидки, удаление.md",
       "sourceSha256": "eb3023658748c45956e99017b53b0dfcaf8cc02f68a26f55da5c3e0b03e97468",
       "target": "src/content/lessons/mediahub/lab-21.md",
-      "sha256": "402e4a7498769690458d9a1a4b1af12079f39b4b23e7180c0dec69fb1ec783b1",
+      "sha256": "5c988eed7e8d699bcf5d3dd1fa714ac83e5200664b7c97c4645c6464a0fc6d5e",
       "number": 21,
       "slug": "mediahub/lab-21",
       "removedComments": 0,
       "codeBlocks": 16,
       "images": 4,
-      "tables": 2
+      "tables": 2,
+      "importSha256": "402e4a7498769690458d9a1a4b1af12079f39b4b23e7180c0dec69fb1ec783b1"
     },
     {
       "source": "Осуществление_интеграции_программных_модулей_2027/Практическая работа №22. Оформление заказа.md",
       "sourceSha256": "168933516c466c6e5271509c4129fb53a84d4bec777ce5551fe6124e1219ffad",
       "target": "src/content/lessons/mediahub/lab-22.md",
-      "sha256": "bbbf515d37e69cc1da42318fd900df0c88b2858888617ca42d72a01c1be423fc",
+      "sha256": "09a24167f06eed0c2b7a1297e0b91bc2d8ce9c61bc3ac7fe15f66971429b1fec",
       "number": 22,
       "slug": "mediahub/lab-22",
       "removedComments": 0,
       "codeBlocks": 25,
       "images": 4,
-      "tables": 2
+      "tables": 2,
+      "importSha256": "bbbf515d37e69cc1da42318fd900df0c88b2858888617ca42d72a01c1be423fc"
     },
     {
       "source": "Осуществление_интеграции_программных_модулей_2027/Практическая работа №23. Похожие игры.md",
       "sourceSha256": "631174a9e00a7e11724a95c5988308c40638e51d902bdf48e57221825ae11d11",
       "target": "src/content/lessons/mediahub/lab-23.md",
-      "sha256": "8519c4bb3083b6075958b5141e77ce7550b8397606672c659488c38ce9727a49",
+      "sha256": "ae934785167fb10536fa018367b91380e16d4190007b0240948b6f6c294d37f9",
       "number": 23,
       "slug": "mediahub/lab-23",
       "removedComments": 0,
       "codeBlocks": 16,
       "images": 3,
-      "tables": 2
+      "tables": 2,
+      "importSha256": "8519c4bb3083b6075958b5141e77ce7550b8397606672c659488c38ce9727a49"
     },
     {
       "source": "Осуществление_интеграции_программных_модулей_2027/Практическая работа №24. Охота на баги.md",
       "sourceSha256": "f1eeb05adb52acb58ea2d46b9400c3421201501bc76396f1b20c729412cd3915",
       "target": "src/content/lessons/mediahub/lab-24.md",
-      "sha256": "f7cc0aae8df1ce3f6e4f1583411bf430b78e188a193af62b296eb000b3d51845",
+      "sha256": "5f6087d4b73e4a42812eecf0ce260285960e77a1c8dfaa50925b982f091f40bd",
       "number": 24,
       "slug": "mediahub/lab-24",
       "removedComments": 0,
-      "codeBlocks": 12,
+      "codeBlocks": 13,
       "images": 3,
-      "tables": 4
+      "tables": 4,
+      "importSha256": "f7cc0aae8df1ce3f6e4f1583411bf430b78e188a193af62b296eb000b3d51845"
     },
     {
       "source": "Осуществление_интеграции_программных_модулей_2027/Практическая работа №25. Дашборд продаж.md",
       "sourceSha256": "5df9e889d3b7493453470d8ae32aed195c5e3fe1cf4c81e63fce1582f2acd7c7",
       "target": "src/content/lessons/mediahub/lab-25.md",
-      "sha256": "5addc7da95e1ac6b64897132da27dd7317815e1dab434094c128a134e7cfd4a1",
+      "sha256": "30d4fc205e8f412bd90b681f407d397b4e58bf0ea851826511249e99ea44557e",
       "number": 25,
       "slug": "mediahub/lab-25",
       "removedComments": 0,
       "codeBlocks": 20,
       "images": 3,
-      "tables": 1
+      "tables": 1,
+      "importSha256": "5addc7da95e1ac6b64897132da27dd7317815e1dab434094c128a134e7cfd4a1"
     },
     {
       "source": "Осуществление_интеграции_программных_модулей_2027/Практическая работа №26. Работа в команде.md",
       "sourceSha256": "4919b590a13af5c226ed03170e3b4daaa84dd67f459baa006cd512a822bde5e1",
       "target": "src/content/lessons/mediahub/lab-26.md",
-      "sha256": "20666ce2fc9503e99bb59bbde34cf50461b725cb256b440d5895016b8933663b",
+      "sha256": "f99ecf4b78022573599e380465902dff4fbd833a851f553ff68d8d0908f7a071",
       "number": 26,
       "slug": "mediahub/lab-26",
       "removedComments": 0,
-      "codeBlocks": 23,
+      "codeBlocks": 25,
       "images": 3,
-      "tables": 1
+      "tables": 1,
+      "importSha256": "20666ce2fc9503e99bb59bbde34cf50461b725cb256b440d5895016b8933663b"
     },
     {
       "source": "Осуществление_интеграции_программных_модулей_2027/Практическая работа №27. Своя фича — проект.md",
       "sourceSha256": "ad9d66126a1c3322f35830af7221b851d7a8687693d5c4b612ed2ed8fb26c650",
       "target": "src/content/lessons/mediahub/lab-27.md",
-      "sha256": "ac7082bc69ebb6d01fbb82a947b031e00530bad74e1fe706bb424a9d909676cc",
+      "sha256": "7ee06836080725af201734e8c5ea557bf3f088d02ad13ee7ae343db1d08331b2",
       "number": 27,
       "slug": "mediahub/lab-27",
       "removedComments": 0,
       "codeBlocks": 5,
       "images": 3,
-      "tables": 3
+      "tables": 3,
+      "importSha256": "ac7082bc69ebb6d01fbb82a947b031e00530bad74e1fe706bb424a9d909676cc"
     },
     {
       "source": "Осуществление_интеграции_программных_модулей_2027/Практическая работа №28. Своя фича — реализация.md",
       "sourceSha256": "3a212236d35a116cc020ed107ef2a9eeab4e53d47b41278ecde21bd26eb4c168",
       "target": "src/content/lessons/mediahub/lab-28.md",
-      "sha256": "ece74fdf89314905d89cd7df597b76c766f53c524e01598b51193c61a36b8967",
+      "sha256": "f3a518f27468dee074e52f697579b08f4004c9d4fe64724fa88e3bc4d4be4f91",
       "number": 28,
       "slug": "mediahub/lab-28",
       "removedComments": 0,
-      "codeBlocks": 9,
+      "codeBlocks": 10,
       "images": 3,
-      "tables": 2
+      "tables": 2,
+      "importSha256": "ece74fdf89314905d89cd7df597b76c766f53c524e01598b51193c61a36b8967"
     },
     {
       "source": "Осуществление_интеграции_программных_модулей_2027/Практическая работа №29. Релиз.md",
       "sourceSha256": "326f487b7d7097b5de222f641d55fe2f3332ef4ec9b91e1d0f4fce93e4c8be24",
       "target": "src/content/lessons/mediahub/lab-29.md",
-      "sha256": "fa800da7a30c224af39abd09678bb8b4906b2e0375bb998af0e0d5ae37dab0f5",
+      "sha256": "4f7f3a54bfddf3bbca2e71e2890b66246480b9060968ff56e56a0aa8b4cf1186",
       "number": 29,
       "slug": "mediahub/lab-29",
       "removedComments": 0,
-      "codeBlocks": 7,
+      "codeBlocks": 9,
       "images": 3,
-      "tables": 3
+      "tables": 3,
+      "importSha256": "fa800da7a30c224af39abd09678bb8b4906b2e0375bb998af0e0d5ae37dab0f5"
     },
     {
       "source": "Осуществление_интеграции_программных_модулей_2027/Практическая работа №30. Демо-день.md",
       "sourceSha256": "44a2a0b361f327d7fa07d7b5faa44462ec142501029a742ba4827c01c5d92c1b",
       "target": "src/content/lessons/mediahub/lab-30.md",
-      "sha256": "862824e54874a030f20aa9540241a78726625137972af6975ecd8c4ce944fd72",
+      "sha256": "995df18279f6b8b25dec8fbb218e27f7ba7adc7ecdf4e8f9e660042044e58ba5",
       "number": 30,
       "slug": "mediahub/lab-30",
       "removedComments": 0,
       "codeBlocks": 1,
       "images": 2,
-      "tables": 2
+      "tables": 2,
+      "importSha256": "862824e54874a030f20aa9540241a78726625137972af6975ecd8c4ce944fd72"
     }
   ],
   "assets": [
@@ -1196,9 +1219,10 @@
     {
       "source": "Осуществление_интеграции_программных_модулей_2027/Памятка_общего_компьютера.md",
       "target": "public/materials/mediahub/Памятка_общего_компьютера.md",
-      "sha256": "9f523adc62c5c56daa6bcb097167d91e6047ac5366f7d53c71336a98958355b8",
-      "bytes": 2651,
-      "kind": "attachment"
+      "sha256": "f114354b998bf760777232a3c0ae40c0fd46343bdad917496a43c037dc51df96",
+      "bytes": 3152,
+      "kind": "attachment",
+      "importSha256": "9f523adc62c5c56daa6bcb097167d91e6047ac5366f7d53c71336a98958355b8"
     }
   ],
   "corrections": [
@@ -1222,8 +1246,9 @@
     },
     {
       "target": "public/materials/mediahub/downloads/pixelport-materials.zip",
-      "sha256": "790f8bdc0d8c553dd024e11bb011c52322ab599dc0dac69c4756410f32a6144f",
-      "bytes": 17296
+      "sha256": "bc51f3ab97e7b6a2ed2de8a73a82a3e7ac09d6bfd500be605d8aa469e34b936e",
+      "bytes": 17619,
+      "importSha256": "790f8bdc0d8c553dd024e11bb011c52322ab599dc0dac69c4756410f32a6144f"
     }
   ]
 }

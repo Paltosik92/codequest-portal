@@ -92,8 +92,11 @@ export function loadIds(name: string): Set<number> {
 
   try {
     const parsed: unknown = JSON.parse(raw);
-    if (Array.isArray(parsed) && parsed.every((item) => typeof item === "number")) {
-      return new Set(parsed);
+    if (Array.isArray(parsed)) {
+      const ids = parsed.filter((id): id is number =>
+        typeof id === "number" && Number.isSafeInteger(id) && id > 0
+      );
+      return new Set(ids);
     }
   } catch {
     // В хранилище лежит не JSON — считаем, что данных нет
@@ -114,7 +117,7 @@ export function saveIds(name: string, ids: Set<number>): void {
 - **`getItem` вернул `null`** — ключа ещё нет, корзина пустая.
 - **`JSON.parse` может бросить исключение**, если строка не JSON. **`try { … } catch { … }`** работает как в C#: если внутри `try` что-то пошло не так, выполнение переходит в `catch`, и программа не падает.
 - **`unknown`** — тип «что-то, но неизвестно что». `JSON.parse` может вернуть что угодно: число, строку, объект. Тип `unknown` не даёт пользоваться значением, пока мы не проверим, что это такое (опыт 4).
-- **`Array.isArray(parsed)`** — это массив? **`every(...)`** — **все** ли элементы числа? Как `All` в LINQ. Только после обеих проверок значение превращается в множество.
+- `Array.isArray` проверяет, что получен массив. `filter` оставляет только положительные целые числа, которые JavaScript хранит точно. Запись `id is number` сообщает TypeScript тип прошедших проверку элементов. `Set` убирает повторы.
 
 **`saveIds`** обратная: множество → массив (`[...ids]`, как в №09) → строка JSON → в хранилище.
 
@@ -653,6 +656,8 @@ Uncaught SyntaxError: Unexpected token 'п', "привет" is not valid JSON
 
 **Опыт 3. Два студента за одним компьютером.** Поменяй в `storage.ts` `STUDENT_CODE` на `"is31-petrova"` и собери. Корзина пуста — это «корзина Петровой». Добавь в неё игру. Верни свой код — твоя корзина на месте, нетронутая. В Application видны оба набора ключей.
 
+**Проверь восстановление.** В Application запиши в ключ своей корзины `[1,2,null,-1,1,1.5,"3"]` и нажми F5. Должны остаться две игры. Теперь попробуй `[1,2,9999]`. Номер 9999 допустим по типу, но такой игры нет в каталоге. Сравни счётчик с числом строк в корзине и верни `[1,2]`. В №21 разберём удаление игр.
+
 **Опыт 4. Без проверок.** В `loadIds` замени весь `if` с `Array.isArray` на одну строку `return new Set(parsed);`:
 
 ```text
@@ -706,7 +711,7 @@ git push
 | `JSON.stringify(x)` / `JSON.parse(s)` | Значение → строка / строка → значение |
 | `try { … } catch { … }` | Перехват исключения |
 | `unknown` | «Неизвестно что» — сначала проверь |
-| `Array.isArray(x)`, `array.every(…)` | Это массив? / все элементы подходят? (`All`) |
+| `Array.isArray(x)`, `array.filter(…)` | Проверить массив и отобрать подходящие элементы |
 | `array.reduce((acc, x) => …, 0)` | Свернуть массив в одно значение (`Aggregate`) |
 | `Record<string, number>` | Объект-словарь |
 | `str.toUpperCase()` | В верхний регистр |

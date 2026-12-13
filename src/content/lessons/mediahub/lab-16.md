@@ -623,7 +623,7 @@ startSaleTimer();
 const dealOfDay = document.querySelector<HTMLElement>("#deal-of-day");
 
 function renderDealOfDay(): void {
-  if (dealOfDay === null) {
+  if (dealOfDay === null || games.length === 0) {
     return;
   }
   const game = pickGameOfDay(games, new Date());
@@ -670,27 +670,40 @@ document.addEventListener("click", (event) => {
 
   const buyButton = event.target.closest<HTMLButtonElement>(".buy-button");
   if (buyButton !== null) {
-    cart.add(Number(buyButton.dataset.gameId));
+    const id = Number(buyButton.dataset.gameId);
+    if (!Number.isSafeInteger(id) || id <= 0) {
+      return;
+    }
+    cart.add(id);
     saveIds("cart", cart);
     updateCartCount();
-    buyButton.textContent = "В корзине ✓";
-    buyButton.disabled = true;
+    const selector = '.buy-button[data-game-id="' + id + '"]';
+    for (const button of document.querySelectorAll<HTMLButtonElement>(selector)) {
+      button.textContent = "В корзине ✓";
+      button.disabled = true;
+    }
     return;
   }
 
   const wishButton = event.target.closest<HTMLButtonElement>(".wish-button");
   if (wishButton !== null) {
     const id = Number(wishButton.dataset.gameId);
+    if (!Number.isSafeInteger(id) || id <= 0) {
+      return;
+    }
     if (wishlist.has(id)) {
       wishlist.delete(id);
     } else {
       wishlist.add(id);
     }
     saveIds("wishlist", wishlist);
-    renderWishlist();
     const isWished = wishlist.has(id);
-    wishButton.setAttribute("aria-pressed", String(isWished));
-    wishButton.textContent = isWished ? "♥" : "♡";
+    const selector = '.wish-button[data-game-id="' + id + '"]';
+    for (const button of document.querySelectorAll<HTMLButtonElement>(selector)) {
+      button.setAttribute("aria-pressed", String(isWished));
+      button.textContent = isWished ? "♥" : "♡";
+    }
+    renderWishlist();
     return;
   }
 

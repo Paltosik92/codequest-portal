@@ -111,25 +111,7 @@ public class Review
 
 **Уникальный индекс по двум столбцам** — то же, что `PRIMARY KEY (game_id, tag_id)` в №17: каждый столбец может повторяться, а **пара** — нет. Nova может написать много отзывов на разные игры, на Neon Circuit — один. Это правило Ани, и его охраняет сама база.
 
-## Шаг 2. Миграция
-
-```bash
-dotnet ef migrations add AddReviews
-```
-
-Обрати внимание на предупреждение:
-
-```text
-An operation was scaffolded that may result in the loss of data. Please review the migration for accuracy.
-```
-
-EF Core честно предупреждает: миграция **удаляет** столбец `rating`, и данные в нём пропадут. Открой `…_AddReviews.cs` и найди `DropColumn(name: "rating" …)`. Здесь это то, что мы хотим: рейтинг будет считаться из отзывов. Но в настоящем проекте такое предупреждение — повод остановиться и подумать, не нужно ли сначала перенести данные.
-
-```bash
-dotnet ef database update
-```
-
-## Шаг 3. Начальные отзывы
+## Шаг 2. Начальные отзывы
 
 Скопируй `materials/data/reviews.json` в `server/Data/`. В нём 6 игроков и 60 отзывов — по пять на каждую игру. Открой файл: отзывы ссылаются на игроков по нику, а на игры по `slug`, а не по номерам.
 
@@ -189,7 +171,7 @@ dotnet ef database update
 
 `ContentRootPath` — папка `server`, а не корень сайта: файл с отзывами нужен только серверу, и наружу его отдавать незачем — охранник из №14 и не отдаст.
 
-## Шаг 4. Рейтинг — вычисляемый
+## Шаг 3. Рейтинг — вычисляемый
 
 В `GameDtos.cs` у `GameSummary` и `GameDetails` поменяй `int Rating` на `int? Rating` — рейтинга может не быть. В `GameDetails` после `Rating` добавь `int ReviewsCount,`.
 
@@ -216,6 +198,28 @@ dotnet ef database update
                 _ => found.OrderByDescending(game => game.Reviews.Count == 0
                     ? -1
                     : game.Reviews.Count(review => review.IsRecommended) * 100 / game.Reviews.Count),
+```
+
+## Шаг 4. Миграция
+
+Останови сервер. Из папки `server` выполни `dotnet build`. Если сборка упала, проверь присваивание `Rating = item.Rating` в `CatalogSeeder`, обе проекции `GameMapping`, типы DTO и сортировку по рейтингу. Создавай миграцию только после успешной сборки.
+
+```bash
+dotnet ef migrations add AddReviews
+```
+
+Обрати внимание на предупреждение:
+
+```text
+An operation was scaffolded that may result in the loss of data. Please review the migration for accuracy.
+```
+
+EF Core честно предупреждает: миграция **удаляет** столбец `rating`, и данные в нём пропадут. Открой `…_AddReviews.cs` и найди `DropColumn(name: "rating" …)`. Здесь это то, что мы хотим: рейтинг будет считаться из отзывов. Но в настоящем проекте такое предупреждение — повод остановиться и подумать, не нужно ли сначала перенести данные.
+
+Проверь также метод `Down`. Он восстановит столбец, но исходные значения рейтинга из него уже потеряны. Задай пароль по №18, шаг 5. Проверь через `dotnet ef dbcontext info`, что выбрана твоя `pixelport_app_<код>`. Только после этого примени миграцию.
+
+```bash
+dotnet ef database update
 ```
 
 Запусти сервер: `добавлено отзывов 60`. `/api/games` — у Neon Circuit `"rating": 100`, у Skyline Strikers 60.
@@ -371,6 +375,8 @@ Content-Type: application/json
 
 Пройди по ним: 200, 200, **201**, **500**, 400, 404. Ответ 400 содержит обе ошибки — про текст и про игрока. А 500 на повторный отзыв — это уникальный индекс не пустил вторую запись, а сервер не знал, что с этим делать. Разберём в опыте 1.
 
+> **Перед сбросом останови сервер.** Откат до нуля удалит таблицы и данные приложения. В папке `server` проверь `dotnet ef dbcontext info`. Отдельно в psql выполни `SELECT current_database(), current_user;`. Продолжай только для своей учебной `pixelport_app_<код>` и своей роли, если все записи можно потерять. При расхождении остановись. Подключение psql не меняет настройки EF.
+
 Каждый запуск `.http` с первым POST создаёт отзыв, и второй раз он уже не пройдёт. Чтобы вернуть базу к исходному виду: `dotnet ef database update 0`, `dotnet ef database update` и перезапуск сервера — начальные данные зальются заново.
 
 ## Шаг 6. «Играю как…»
@@ -495,7 +501,7 @@ export function getCurrentPlayer(): Player | undefined {
 
 export async function setupPlayerSwitch(): Promise<void> {
   const nav = document.querySelector("header nav ul");
-  if (nav === null) {
+  if (nav === null || nav.querySelector("#player") !== null) {
     return;
   }
 
@@ -708,6 +714,8 @@ export async function setupReviews(gameId: number): Promise<void> {
        }
    ```
 
+Для проверки заблокируй в Network только запрос каталога `/api/games`, оставив доступ к игрокам. После ошибки сними блокировку и нажми «Повторить». В шапке останется один переключатель, так как при повторном запуске мы проверяем наличие `#player`.
+
 **Стили.** В `styles.css` перед разделом «Узкие экраны» (номера следующих увеличь на 1):
 
 ```css
@@ -893,7 +901,7 @@ git commit -m "Add player reviews with computed rating"
 git push
 ```
 
-Перед сдачей сбрось базу (`database update 0`, `database update`, запуск), чтобы преподаватель увидел исходные 60 отзывов.
+Перед сдачей повтори проверку базы из шага 5. Только если можно удалить все учебные данные, выполни `dotnet ef database update 0`, затем `dotnet ef database update` и запусти сервер. Проверь, что загрузились 60 отзывов.
 
 ## Шпаргалка
 

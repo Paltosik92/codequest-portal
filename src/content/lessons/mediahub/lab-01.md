@@ -418,6 +418,8 @@ Live Server — это маленький веб-сервер на твоём к
 
 ## Шаг 9. Публикуем на GitHub Pages
 
+Перед первым коммитом выполни в папке проекта `git config user.name` и `git config user.email`. Если видишь чужие данные или пустой ответ, подставь свои имя и почту в команды `git config --local user.name "Иван Иванов"` и `git config --local user.email "ivan@example.org"`. Повтори проверку.
+
 Сначала зафиксируй работу в Git:
 
 ```bash

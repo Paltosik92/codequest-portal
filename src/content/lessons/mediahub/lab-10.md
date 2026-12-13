@@ -24,7 +24,7 @@ demo: false
 **Критерии приёмки**
 
 - [ ] Каждая карточка витрины ведёт на свою игру: `game.html?id=…`.
-- [ ] Страница игры заполняется из данных: название, скриншоты, обложка, описание, жанр, год, разработчик, отзывы, теги, цена, кнопки.
+- [ ] Страница игры показывает название, скриншоты, обложку, описание, жанр, год, разработчика, процент положительных отзывов, теги, цену и кнопки. Тексты отзывов появятся в №19.
 - [ ] Блок «Особенности» показывается только у игр, у которых они указаны.
 - [ ] Слайдер скриншотов листается кнопками ‹ › и стрелками клавиатуры, по кругу; виден номер «1 / 2».
 - [ ] Заголовок вкладки браузера — название игры.
@@ -91,8 +91,8 @@ params.get("color");   // null
 
           <div class="buy-box">
             <div id="game-price"></div>
-            <button type="button" class="buy-button" id="game-buy">Купить</button>
-            <button type="button" class="wish-button wish-button-inline" id="game-wish"
+            <button type="button" class="buy-button" id="game-buy" disabled>Купить</button>
+            <button type="button" class="wish-button wish-button-inline" id="game-wish" disabled
                     aria-pressed="false" aria-label="В желаемое">♡</button>
           </div>
 
@@ -269,6 +269,7 @@ export function renderGamePage(game: Game, state: CardState): void {
   const wishButton = document.querySelector<HTMLButtonElement>("#game-wish");
   if (wishButton !== null) {
     wishButton.dataset.gameId = String(game.id);
+    wishButton.disabled = false;
     wishButton.setAttribute("aria-pressed", String(state.wished));
     wishButton.setAttribute("aria-label", `В желаемое: ${game.title}`);
     wishButton.textContent = state.wished ? "♥" : "♡";
@@ -294,7 +295,7 @@ export function renderGamePage(game: Game, state: CardState): void {
 - Обложка и скриншоты собираются из `slug`: `img/neon-circuit.png`, `img/screens/neon-circuit-1.png`.
 - `replaceChildren` заменяет содержимое контейнеров: слайдера, тегов, особенностей, цены.
 - Если `game.features === undefined`, раздел «Особенности» прячется через `hidden`.
-- Кнопкам «Купить» и ♡ проставляется `data-game-id` — и их сразу обслуживает общий обработчик кликов из №09. Новый код для кнопок не нужен.
+- Пока игра не найдена, обе кнопки заблокированы атрибутом `disabled`. После назначения `data-game-id` включи сердечко. Возможность покупки зависит от `state.inCart`. Общий обработчик из №09 получит номер игры только после отрисовки.
 
 ## Шаг 7. Слайдер скриншотов
 

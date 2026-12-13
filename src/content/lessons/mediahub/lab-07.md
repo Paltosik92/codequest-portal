@@ -456,9 +456,7 @@ src/main.ts(6,3): error TS18047: 'cartCount' is possibly 'null'.
 ## Сдача
 
 ```bash
-git add .
-git commit -m "Add TypeScript build and cart counter buttons"
-git push
+npm run build && git add . && git commit -m "Add TypeScript build and cart counter buttons" && git push
 ```
 
 Папка `js` с готовым JavaScript **коммитится**: GitHub Pages не умеет собирать TypeScript и раздаёт файлы как есть. Перед коммитом обязательно запусти `npm run build`, чтобы в `js` была свежая версия. Проверь на `github.io`: кнопки работают (Ctrl+F5).

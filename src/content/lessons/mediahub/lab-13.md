@@ -90,7 +90,9 @@ JSON строже, чем код:
 
 Создай в корне проекта папку `data` и скопируй в неё файл `catalog.json` из `materials/data/`. Открой его в VS Code: это те же 12 игр, что в `data.ts`, переписанные по правилам JSON.
 
-Теперь **удали** `src/data.ts` и `js/data.js` (компилятор сам старые `.js` не удаляет). Собери проект:
+В выданном `catalog.json` особенности есть у игр 3, 7 и 10. Перенеси свои особенности из №10 в соответствующие записи JSON до удаления старых данных.
+
+Удали `src/data.ts`, `js/data.js` и `js/data.js.map`, если карта создана. Компилятор оставляет старые файлы на диске. Собери проект.
 
 ```text
 src/main.ts(1,23): error TS2307: Cannot find module './data.js' or its corresponding type declarations.
@@ -310,7 +312,7 @@ start();
 Разберём по порядку:
 
 1. **До загрузки** — «скелеты» в сетке и надпись. Атрибут **`inert`** делает форму фильтров «неживой»: по ней нельзя кликнуть, в неё нельзя попасть клавишей Tab. Фильтровать пустой каталог бессмысленно, а сообщение «Ничего не нашлось» во время загрузки только напугало бы.
-2. **`await loadGames()`** — здесь функция `start` «засыпает», пока идёт сеть. Браузер в это время свободен: страница прокручивается, таймер распродажи тикает.
+2. Во время `await loadGames()` страница прокручивается, а таймер активной акции продолжает отсчёт.
 3. **`try/catch`** ловит всё, что могло случиться: 404 от `loadGames`, обрыв сети, испорченный JSON. В `catch` убираем «скелеты» и ставим блок ошибки **в начало `<main>`** (`prepend`) — так он виден на любой странице сайта, не только на витрине. `error instanceof Error` — проверка, как в №11: в JavaScript бросить можно что угодно, даже строку.
 4. **`createLoadError(message, start)`** — по кнопке «Повторить» вызовется та же `start`. Функция передаёт сама себя.
 5. **После загрузки** — включаем фильтры и рисуем всё, что зависит от каталога. Каждая функция рисования, как и раньше, сама проверяет, есть ли на этой странице её элементы.
@@ -385,6 +387,8 @@ start();
 `aspect-ratio: 3 / 4` — пропорция обложки. Заготовка занимает столько же места, сколько займёт настоящая картинка.
 
 ## Шаг 7. Медленная сеть и обрыв связи
+
+Положи игры 1 и 2 в корзину. На медленной сети открой `game.html?id=3`. До ответа кнопки покупки и желаемого недоступны. При ошибке загрузки и для неизвестного номера они также должны оставаться недоступными. Проверь после F5, что обе позиции сохранились. Дождись успешной загрузки игры 3, купи её и поставь сердечко. После F5 в корзине три игры, сердечко активно.
 
 У тебя всё грузится мгновенно, у покупателя в электричке — нет. DevTools умеет изображать плохую сеть.
 
@@ -593,7 +597,7 @@ startSaleTimer();
 const dealOfDay = document.querySelector<HTMLElement>("#deal-of-day");
 
 function renderDealOfDay(): void {
-  if (dealOfDay === null) {
+  if (dealOfDay === null || games.length === 0) {
     return;
   }
   const game = pickGameOfDay(games, new Date());
@@ -640,27 +644,40 @@ document.addEventListener("click", (event) => {
 
   const buyButton = event.target.closest<HTMLButtonElement>(".buy-button");
   if (buyButton !== null) {
-    cart.add(Number(buyButton.dataset.gameId));
+    const id = Number(buyButton.dataset.gameId);
+    if (!Number.isSafeInteger(id) || id <= 0) {
+      return;
+    }
+    cart.add(id);
     saveIds("cart", cart);
     updateCartCount();
-    buyButton.textContent = "В корзине ✓";
-    buyButton.disabled = true;
+    const selector = '.buy-button[data-game-id="' + id + '"]';
+    for (const button of document.querySelectorAll<HTMLButtonElement>(selector)) {
+      button.textContent = "В корзине ✓";
+      button.disabled = true;
+    }
     return;
   }
 
   const wishButton = event.target.closest<HTMLButtonElement>(".wish-button");
   if (wishButton !== null) {
     const id = Number(wishButton.dataset.gameId);
+    if (!Number.isSafeInteger(id) || id <= 0) {
+      return;
+    }
     if (wishlist.has(id)) {
       wishlist.delete(id);
     } else {
       wishlist.add(id);
     }
     saveIds("wishlist", wishlist);
-    renderWishlist();
     const isWished = wishlist.has(id);
-    wishButton.setAttribute("aria-pressed", String(isWished));
-    wishButton.textContent = isWished ? "♥" : "♡";
+    const selector = '.wish-button[data-game-id="' + id + '"]';
+    for (const button of document.querySelectorAll<HTMLButtonElement>(selector)) {
+      button.setAttribute("aria-pressed", String(isWished));
+      button.textContent = isWished ? "♥" : "♡";
+    }
+    renderWishlist();
     return;
   }
 

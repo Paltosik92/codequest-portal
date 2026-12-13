@@ -39,32 +39,39 @@ demo: false
 
 ## Что понадобится
 
-- Папка `materials/lab24-pixelport-bugs` от преподавателя.
+- Отдельная учебная сборка `materials/lab24-pixelport-bugs`. Её выдаёт преподаватель отдельно от трёх ZIP курса. Если пропустил занятие, запроси у преподавателя ту же версию. Обычная копия №23 не воспроизведёт пять жалоб.
 - Твоя база приложения `pixelport_app_<код>`: проект создаст в ней отдельную **схему** `bugs` и не тронет таблицы твоего магазина.
 
 ## Шаг 1. Запускаем версию с жалобами
 
-1. **Скопируй** папку `lab24-pixelport-bugs` к себе, рядом со своим проектом, а не внутрь него. Назови `pixelport-bugs`. Открой её в VS Code и сделай первый коммит — это «релиз», от которого ты будешь считать исправления:
+1. Скопируй выданную папку рядом со своим проектом под именем `pixelport-bugs`. Открой её в VS Code. Проверь, что есть `package-lock.json`, `src/`, манифест `dotnet-tools.json`, проект `server/` с миграцией `Release10` и начальными данными, `bugs/TEMPLATE.md`. Если чего-то нет или уже есть чужая папка `.git`, остановись и уточни комплект.
+
+2. Настрой свою роль и `pixelport_app_<код>` в `server/appsettings.json` без пароля. В `src/storage.ts` замени пример кода на свой, сохранив префикс `bughunt-`. Проверь `HasDefaultSchema("bugs")` в `PixelPortDb.cs` и схему `"bugs"` у `MigrationsHistoryTable` в `Program.cs`. В psql выполни `SELECT current_database(), current_user;` и `SELECT count(*) FROM public.games;`. Запиши результат для сравнения. Если схема `bugs` уже существует, уточни у преподавателя, можно ли её использовать.
+
+3. В новом Git Bash из корня копии собери проект. Проверь автора коммита по памятке и состав файлов в `git status`. В первый коммит должны войти исходная версия, твой код студента и собранный клиент без паролей, `node_modules`, `bin` и `obj`.
 
    ```bash
-   git init
-   git add .
-   git commit -m "Import PixelPort 1.0 release"
-   ```
-
-2. В `server/appsettings.json` поставь имя **своей** базы приложения, как в №18. В `src/storage.ts` замени `is31-ivanov` в `STUDENT_CODE` на свой код — приставку `bughunt-` оставь: так корзина и желаемое этого проекта не смешаются с твоими.
-
-3. Собери и запусти:
-
-   ```bash
-   npm install
+   git init -b main
+   npm ci
    npm run build
    dotnet tool restore
-   cd server
-   export PGPASSWORD='твой пароль'
-   dotnet ef database update
-   dotnet run
+   git status
    ```
+
+   ```bash
+   git add .
+   git commit -m "Import PixelPort 1.0 release"
+   cd server
+   dotnet build
+   ```
+
+   Введи пароль отдельно.
+
+   ```bash
+   read -rs -p "Пароль БД: " PGPASSWORD && export PGPASSWORD; echo
+   ```
+
+   Проверь `dotnet ef dbcontext info`. Только для своей базы приложения и проверенной схемы `bugs` выполни `dotnet ef database update`, затем `dotnet run`.
 
 4. Открой `http://localhost:5080` — витрина из 12 игр. В psql в своей базе: `\dn` — появилась схема `bugs` рядом с `public`. Таблицы проекта видны так:
 
@@ -75,7 +82,7 @@ demo: false
 
    `SET search_path` действует до выхода из psql. Без него `SELECT * FROM games` покажет игры **твоего** магазина из `public`.
 
-Начать с чистой базы, если что-то пошло не так: `DROP SCHEMA bugs CASCADE;` в psql и снова `dotnet ef database update`.
+Проверь, что число игр в `public.games` не изменилось. Если нужен повторный старт, останови сервер и согласуй очистку только учебной схемы `bugs` с преподавателем. После работы выполни `unset PGPASSWORD` и закрой терминал.
 
 > Одна известная особенность, не из списка жалоб: второй отзыв того же игрока на ту же игру — 500. Это ограничение из №19 (квест ★★★). Для отзывов выбирай игрока, который ещё не писал об этой игре.
 

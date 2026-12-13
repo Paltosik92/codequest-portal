@@ -186,8 +186,12 @@ try {
           assert(await page.locator('.image-dialog').isVisible());
           await page.keyboard.press('Escape');
           assert(await page.locator('.image-dialog').isHidden());
-          await page.locator('.toc a[data-heading]').first().click();
-          assert(page.url().includes('#'));
+          // Long lessons start with a collapsed table of contents on mobile.
+          await page.locator('[data-toc-jump]').first().click();
+          const firstSection = page.locator('.toc a[data-heading]').first();
+          const heading = await firstSection.getAttribute('data-heading');
+          await firstSection.click();
+          assert.equal(decodeURIComponent(new URL(page.url()).hash.slice(1)), heading);
         }
         results.push({ slug: lesson.slug, width, theme, number: lesson.number });
       }

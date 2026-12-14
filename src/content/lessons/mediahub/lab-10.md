@@ -33,15 +33,17 @@ demo: false
 
 ## Что понадобится
 
-Программы те же. **Изображения:** папка `img/screens/` из материалов курса — по два скриншота на каждую игру, 24 файла вида `neon-circuit-1.png`, `neon-circuit-2.png`. Имена построены из `slug` игры.
+Подготовь [архив изображений](/materials/mediahub/downloads/pixelport-images.zip). В проекте открой `img/screens/`. Там должны лежать 24 файла, по два скриншота на каждую игру. Например, для `slug: "neon-circuit"` понадобятся `neon-circuit-1.png` и `neon-circuit-2.png`. Если папка уже заполнена, распаковывать архив повторно не нужно.
 
-**Состояние проекта:** работа №09 сдана, фильтры работают, кнопки обрабатывает один общий обработчик.
+Продолжай проект из №09. Запусти Live Server и `npm run watch`, если они ещё не запущены. При ручной сборке выполняй `npm run build` после изменений в TypeScript.
+
+**Воспроизведи проблему из тикета.** Открой по очереди две разные игры из каталога. Сравни адреса и заголовки вкладок. Сейчас обе ссылки ведут на один файл и показывают одну и ту же игру. Файл останется общим. Для каждой игры мы передадим в адресе её номер, найдём запись в `games` и заполним страницу.
 
 ## Шаг 1. Параметры в адресе
 
-Посмотри на адрес `game.html?id=7`. Всё после знака `?` — **строка запроса** (query string): пары `имя=значение`, разделённые `&`. Ты уже видел её в №02, когда отправлял форму админки. Сервер (у нас Live Server или GitHub Pages) отдаст один и тот же файл `game.html`, а скрипт на странице прочитает параметры и решит, какую игру показать.
+Посмотри на адрес `game.html?id=7&from=sale`. После `?` начинается **строка запроса**. В ней две пары «имя и значение», разделённые `&`. Ты уже видел такие адреса в №02, когда отправлял форму админки. Live Server или GitHub Pages отдаст файл `game.html`, а скрипт на странице прочитает параметры.
 
-Попробуй в консоли браузера (DevTools → Console):
+Открой **DevTools → Console**. Выполняй команды по одной строке, иначе консоль покажет только результат последнего выражения. Попробуй заранее назвать тип каждого результата.
 
 ```js
 const params = new URLSearchParams("?id=7&from=sale");
@@ -54,15 +56,34 @@ params.get("color");   // null
 - **`get` всегда возвращает строку** (`"7"`, а не `7`) или `null`, если параметра нет.
 - Строку запроса текущей страницы хранит `window.location.search`.
 
+### Как найти нужную игру
+
+Открой `src/data.ts` и найди Neon Circuit. У неё `id: 3`. Представь, что покупатель выбрал сортировку «Дешевле». Позиция карточки могла измениться, но её `id` остался прежним.
+
+| Значение | Где используется |
+| --- | --- |
+| `3` | Поле `game.id` в данных и номер в ссылке `game.html?id=3` |
+| `"neon-circuit"` | Часть имени файла обложки и скриншотов |
+| `"Neon Circuit"` | Текст заголовка на странице и во вкладке |
+
+Поэтому выражение `games[3]` здесь не подходит. Оно берёт четвёртый элемент массива. Нам нужно найти игру, у которой **значение поля** `id` равно `3`.
+
 ## Шаг 2. Карточки ведут на свою игру
 
-В `src/render.ts`, в функции `createGameCard`, поменяй адрес ссылки:
+В `src/render.ts` найди в функции `createGameCard` строку `link.href = "game.html";`. Замени её одной строкой ниже. Знак `?` отделяет имя файла от параметра, а вместо `${game.id}` при создании каждой ссылки подставится номер текущей игры.
 
 ```ts
   link.href = `game.html?id=${game.id}`;
 ```
 
-Собери проект и наведи курсор на карточку: внизу окна браузер показывает адрес ссылки с нужным `id`. Пока что все страницы выглядят одинаково — страница игры ещё не умеет читать параметр.
+Сохрани изменения и дождись сборки. Открой каталог, выбери «Дешевле» и нажми на название Neon Circuit. В конце адреса должно быть `game.html?id=3`. На странице игры выполни в консоли по очереди две команды.
+
+```js
+window.location.search
+new URLSearchParams(window.location.search).get("id")
+```
+
+> ✅ **Контрольная точка 1.** Первая команда вернула `"?id=3"`, вторая — строку `"3"`. Открой другую игру через каталог. Номер в адресе изменился, содержимое страницы пока осталось прежним.
 
 В `cart.html` и `library.html` ссылки на игры тоже ведут на `game.html` без параметра. Добавь им `id` (номера смотри в `data.ts`), например:
 
@@ -72,7 +93,9 @@ params.get("color");   // null
 
 ## Шаг 3. Шаблон страницы игры
 
-Сейчас `game.html` — страница одной конкретной игры, написанная руками в №01. Превратим её в **шаблон**: разметка останется, а вместо текста будут пустые места с `id`, которые заполнит скрипт. Замени весь `<main>` в `game.html`:
+**Перед заменой** открой старый `game.html` и скопируй пункты списка «Особенности» своей игры во временную вкладку VS Code (`Ctrl+N`). Оставь её открытой до шага 4. Запомни название игры, чтобы перенести текст в правильный объект.
+
+Теперь замени в `game.html` весь блок **от `<main>` до `</main>` включительно**. Сохрани шапку, подвал, подключение стилей и скрипта. В новом шаблоне у каждого места для данных будет свой `id`.
 
 ```html
   <main>
@@ -134,11 +157,13 @@ params.get("color");   // null
 - У каждого места, куда скрипт вставит данные, есть `id`: `game-title`, `game-genre`, `game-price` и так далее.
 - **`<dl>`, `<dt>`, `<dd>`** — список «термин — описание»: Жанр — Гонки, Год — 2025. Самый подходящий тег для характеристик.
 - **`<div id="game-slider">`** — пустое место для слайдера, его целиком построит скрипт.
-- **Плашка покупки** стоит сразу под описанием: цену видно без прокрутки.
+- **Плашка покупки** стоит сразу под описанием. Обе кнопки временно отключены через `disabled`. Пока мы не определили игру, обработчик из №09 не сможет узнать её номер.
 - **Блок «Игра не найдена»** спрятан атрибутом `hidden`. Скрипт покажет его, если игры нет.
 - Обложка по умолчанию — `img/no-cover.png`. Если скрипт не сработает, на странице будет заглушка, а не битая картинка.
 
-**Куда делись тексты из №01?** Особенности твоей игры переедут в данные (шаг 4), а описание уже лежит в `data.ts`. Таблицу системных требований и «Как начать» мы убрали: у остальных одиннадцати игр таких данных нет. Вернуть требования для всех игр — квест ★★.
+Таблица системных требований и «Как начать» пока останутся за пределами шаблона. У остальных одиннадцати игр таких данных нет. Вернуть требования для всех игр можно в квесте ★★.
+
+> ✅ **Контрольная точка 2.** После обновления видна надпись «Загрузка…», кнопки недоступны, а сообщение «Игра не найдена» скрыто. Так и должно быть до подключения кода в шаге 8.
 
 ## Шаг 4. Необязательное поле
 
@@ -150,7 +175,9 @@ params.get("color");   // null
 
 **Знак `?` после имени** делает поле **необязательным**: у одних игр оно есть, у других нет. Тип такого поля — `string[] | undefined`, и TypeScript заставит проверить его перед использованием (опыт 1).
 
-В `src/data.ts` добавь особенности своей игре — перенеси список из №01. И Neon Circuit для примера, после строки `tags`:
+В `src/data.ts` найди объект своей игры. После `tags` добавь поле `features`. Перенеси текст из временной вкладки, каждый пункт запиши отдельной строкой массива без тегов `<li>`. Проверь запятую после предыдущего поля.
+
+Для Neon Circuit используй пример ниже. Если в №01 ты выбрал именно её, объедини пункты в **одном** поле `features`.
 
 ```ts
     features: [
@@ -161,11 +188,11 @@ params.get("color");   // null
     ],
 ```
 
-У остальных игр поле не трогай — проект соберётся: оно ведь необязательное.
+Оставь хотя бы одну игру без `features`. Запиши её название для сравнения в шаге 9. Если у игры нет особенностей, пропусти поле целиком. Пустой массив `[]` тоже считается заданным значением, и тогда под заголовком «Особенности» появится пустой список.
 
 ## Шаг 5. Цена для страницы игры
 
-Функцию `createPrice` из `render.ts` используем и на странице игры. В `src/render.ts` добавь ей `export` в начале, а после блока с текущей ценой — бейдж скидки:
+Открой `src/render.ts` и замени **только существующую функцию** `createPrice` целиком. Оставь `createGameCard` и её вызов `createPrice(game)` на месте. Благодаря `export` тот же код сможет создать цену и для страницы игры.
 
 ```ts
 export function createPrice(game: Game): HTMLParagraphElement {
@@ -192,114 +219,15 @@ export function createPrice(game: Game): HTMLParagraphElement {
 }
 ```
 
-В карточке бейдж не виден: правило `.card .price mark { display: none; }` из №05 по-прежнему его прячет. А на странице игры он с бликом, как раньше.
+Для Neon Circuit функция создаст старую цену 1499 ₽, итоговую цену 599 ₽ и метку −60%. На карточке правило `.card .price mark { display: none; }` из №05 скрывает метку внутри цены. На странице игры цена окажется за пределами `.card`, поэтому метку будет видно.
 
-## Шаг 6. Модуль страницы игры
+Дальше понадобятся два новых файла. Сначала создадим слайдер, затем подключим его в модуле страницы игры. Так к моменту каждого импорта нужный модуль уже будет существовать.
 
-Создай `src/game-page.ts`:
+## Шаг 6. Слайдер скриншотов
 
-```ts
-import type { Game } from "./models.js";
-import { createPrice, type CardState } from "./render.js";
-import { createSlider } from "./slider.js";
+Создай `src/slider.ts`. Представь, что внутри слайдера всего один тег `<img>`. При нажатии стрелки мы меняем у него `src` и `alt` и обновляем счётчик. Создавать новый тег для каждого щелчка не требуется.
 
-export function findGameFromUrl(allGames: Game[]): Game | undefined {
-  const params = new URLSearchParams(window.location.search);
-  const id = Number(params.get("id"));
-  return allGames.find((game) => game.id === id);
-}
-
-function setText(selector: string, text: string): void {
-  const element = document.querySelector(selector);
-  if (element !== null) {
-    element.textContent = text;
-  }
-}
-
-function createListItems(items: string[]): HTMLLIElement[] {
-  return items.map((text) => {
-    const item = document.createElement("li");
-    item.textContent = text;
-    return item;
-  });
-}
-
-export function renderGamePage(game: Game, state: CardState): void {
-  document.title = `${game.title} — PixelPort`;
-
-  setText("#game-title", game.title);
-  setText("#game-description", game.description);
-  setText("#game-genre", game.genre);
-  setText("#game-year", String(game.year));
-  setText("#game-developer", game.developer);
-  setText("#game-rating", `${game.rating}% положительных`);
-
-  const cover = document.querySelector<HTMLImageElement>("#game-cover");
-  if (cover !== null) {
-    cover.src = `img/${game.slug}.png`;
-    cover.alt = game.coverAlt;
-  }
-
-  const slider = createSlider([
-    { src: `img/screens/${game.slug}-1.png`, alt: `${game.title}: скриншот 1` },
-    { src: `img/screens/${game.slug}-2.png`, alt: `${game.title}: скриншот 2` },
-  ]);
-  document.querySelector("#game-slider")?.replaceChildren(slider);
-
-  document.querySelector("#game-tags")?.replaceChildren(...createListItems(game.tags));
-
-  const featuresSection = document.querySelector<HTMLElement>("#game-features");
-  if (featuresSection !== null) {
-    if (game.features === undefined) {
-      featuresSection.hidden = true;
-    } else {
-      featuresSection.querySelector("ul")?.replaceChildren(...createListItems(game.features));
-    }
-  }
-
-  document.querySelector("#game-price")?.replaceChildren(createPrice(game));
-
-  const buyButton = document.querySelector<HTMLButtonElement>("#game-buy");
-  if (buyButton !== null) {
-    buyButton.dataset.gameId = String(game.id);
-    buyButton.textContent = state.inCart ? "В корзине ✓" : "Купить";
-    buyButton.disabled = state.inCart;
-  }
-
-  const wishButton = document.querySelector<HTMLButtonElement>("#game-wish");
-  if (wishButton !== null) {
-    wishButton.dataset.gameId = String(game.id);
-    wishButton.disabled = false;
-    wishButton.setAttribute("aria-pressed", String(state.wished));
-    wishButton.setAttribute("aria-label", `В желаемое: ${game.title}`);
-    wishButton.textContent = state.wished ? "♥" : "♡";
-  }
-}
-```
-
-**`findGameFromUrl`** — сердце сегодняшней работы:
-
-1. `params.get("id")` даёт строку `"7"` или `null`.
-2. `Number(…)` превращает строку в число. `Number("7")` — это `7`, `Number("abc")` — `NaN` («не число»), `Number(null)` — `0`.
-3. **`find`** ищет **первую** игру, для которой функция вернула `true`. Это как `FirstOrDefault` в LINQ. Не нашлось — возвращает `undefined`. Тип результата честный: `Game | undefined`.
-
-Обрати внимание: все «плохие» адреса обрабатываются сами. У `NaN` и `0` нет игры с таким `id`, значит `find` вернёт `undefined`, и страница покажет «не найдено». Отдельные проверки на каждый случай не нужны.
-
-**`setText`** — маленький помощник: найти элемент по селектору и поставить текст, если элемент есть. Без него было бы шесть почти одинаковых блоков с `if`.
-
-**`createListItems`** превращает массив строк в массив элементов `<li>`. Используется дважды: для тегов и для особенностей.
-
-**`renderGamePage`** заполняет шаблон:
-
-- `document.title = …` меняет заголовок вкладки браузера.
-- Обложка и скриншоты собираются из `slug`: `img/neon-circuit.png`, `img/screens/neon-circuit-1.png`.
-- `replaceChildren` заменяет содержимое контейнеров: слайдера, тегов, особенностей, цены.
-- Если `game.features === undefined`, раздел «Особенности» прячется через `hidden`.
-- Пока игра не найдена, обе кнопки заблокированы атрибутом `disabled`. После назначения `data-game-id` включи сердечко. Возможность покупки зависит от `state.inCart`. Общий обработчик из №09 получит номер игры только после отрисовки.
-
-## Шаг 7. Слайдер скриншотов
-
-Создай `src/slider.ts`:
+Прочитай функцию в три приёма. До `let current` создаются элементы, в `show` выбирается кадр, а ниже кнопки и клавиатура вызывают одну и ту же функцию `show`.
 
 ```ts
 export interface Slide {
@@ -364,11 +292,146 @@ export function createSlider(slides: Slide[]): HTMLElement {
 
 Слайдер — маленький самостоятельный компонент: функция получает список слайдов и возвращает готовый элемент. Он не знает ни про игры, ни про PixelPort, поэтому его можно вставить куда угодно.
 
-- **`let current`** — номер текущего слайда. Он живёт внутри функции `createSlider`, а обработчики кнопок «видят» его и меняют. Такая связка функции и её переменных называется **замыканием**. Каждый слайдер на странице получит свой собственный `current`.
+- **`let current`** хранит индекс текущего слайда. Когда `createSlider` уже вернула готовый элемент, обработчики всё ещё имеют доступ к этой переменной. Так работает **замыкание**. У каждого созданного слайдера свой `current`.
 - **Листание по кругу:** `(index + slides.length) % slides.length`. Остаток от деления (`%`) возвращает номер в пределы от 0 до последнего: после последнего слайда идёт первый. А `+ slides.length` нужен для шага назад с первого слайда: `(-1 + 2) % 2 = 1`, то есть последний. Без этого слагаемого получилось бы `-1 % 2 = -1`, а слайда с номером −1 нет (опыт 3).
 - **`tabIndex = 0`** делает обычный `<div>` фокусируемым: на него можно попасть клавишей Tab, и тогда работают стрелки ← →.
 - **`keydown`** — событие нажатия клавиши. `event.key` — какая клавиша: `"ArrowLeft"`, `"ArrowRight"`, `"Enter"`…
 - **`aria-live="polite"`** у счётчика, как в №09: программа экранного доступа прочитает «2 / 2» при листании.
+
+### Самостоятельно. Предскажи следующий кадр
+
+В массиве два слайда. Сразу после `show(0)` виден первый скриншот. Мысленно нажми ‹, а затем ›. Для каждого нажатия назови значение `index`, новое значение `current` и надпись на счётчике.
+
+<details>
+<summary>Сверить вычисления</summary>
+
+| Действие | Аргумент `index` | Индекс после вычисления | Счётчик |
+| --- | --- | --- | --- |
+| Открыли игру | `0` | `(0 + 2) % 2 = 0` | 1 / 2 |
+| Нажали ‹ на первом кадре | `-1` | `(-1 + 2) % 2 = 1` | 2 / 2 |
+| Нажали › на втором кадре | `2` | `(2 + 2) % 2 = 0` | 1 / 2 |
+
+Массив начинается с индекса 0. Покупатель считает кадры с единицы, поэтому для надписи используем `current + 1`.
+
+</details>
+
+Сохрани файл. Пока слайдер нигде не вызван, поэтому на странице по-прежнему видна надпись «Загрузка…».
+
+## Шаг 7. Модуль страницы игры
+
+Создай `src/game-page.ts`. Начни с импортов и функции поиска. Обрати внимание на разницу с №09. В каталоге `filter` возвращал массив всех совпадений. Здесь по уникальному номеру требуется только одна игра, поэтому используем `find`.
+
+```ts
+import type { Game } from "./models.js";
+import { createPrice, type CardState } from "./render.js";
+import { createSlider } from "./slider.js";
+
+export function findGameFromUrl(allGames: Game[]): Game | undefined {
+  const params = new URLSearchParams(window.location.search);
+  const id = Number(params.get("id"));
+  return allGames.find((game) => game.id === id);
+}
+```
+
+Прежде чем продолжить, проследи путь от адреса до результата. Для этого возьми данные из №08, где номера игр начинаются с единицы.
+
+| Адрес | `params.get("id")` | После `Number` | Что вернёт `find` |
+| --- | --- | --- | --- |
+| `game.html?id=3` | `"3"` | `3` | Объект Neon Circuit |
+| `game.html?id=99` | `"99"` | `99` | `undefined` |
+| `game.html?id=abc` | `"abc"` | `NaN` | `undefined` |
+| `game.html` | `null` | `0` | `undefined` |
+
+В последней строке важна особенность наших данных. Игры с номером `0` нет. Если бы такой номер допускался, отсутствие параметра пришлось бы проверять до вызова `Number`.
+
+В этом же файле ниже добавь две вспомогательные функции. Первая записывает текст в найденный элемент, вторая превращает массив строк в элементы списка.
+
+```ts
+function setText(selector: string, text: string): void {
+  const element = document.querySelector(selector);
+  if (element !== null) {
+    element.textContent = text;
+  }
+}
+
+function createListItems(items: string[]): HTMLLIElement[] {
+  return items.map((text) => {
+    const item = document.createElement("li");
+    item.textContent = text;
+    return item;
+  });
+}
+```
+
+Теперь добавь `renderGamePage`. Она получает уже найденную игру. Найди в `game.html` элементы `#game-title`, `#game-slider` и `#game-buy`, затем проследи, какие данные попадут в каждый из них.
+
+```ts
+export function renderGamePage(game: Game, state: CardState): void {
+  document.title = `${game.title} — PixelPort`;
+
+  setText("#game-title", game.title);
+  setText("#game-description", game.description);
+  setText("#game-genre", game.genre);
+  setText("#game-year", String(game.year));
+  setText("#game-developer", game.developer);
+  setText("#game-rating", `${game.rating}% положительных`);
+
+  const cover = document.querySelector<HTMLImageElement>("#game-cover");
+  if (cover !== null) {
+    cover.src = `img/${game.slug}.png`;
+    cover.alt = game.coverAlt;
+  }
+
+  const slider = createSlider([
+    { src: `img/screens/${game.slug}-1.png`, alt: `${game.title}: скриншот 1` },
+    { src: `img/screens/${game.slug}-2.png`, alt: `${game.title}: скриншот 2` },
+  ]);
+  document.querySelector("#game-slider")?.replaceChildren(slider);
+
+  document.querySelector("#game-tags")?.replaceChildren(...createListItems(game.tags));
+
+  const featuresSection = document.querySelector<HTMLElement>("#game-features");
+  if (featuresSection !== null) {
+    if (game.features === undefined) {
+      featuresSection.hidden = true;
+    } else {
+      featuresSection.querySelector("ul")?.replaceChildren(...createListItems(game.features));
+    }
+  }
+
+  document.querySelector("#game-price")?.replaceChildren(createPrice(game));
+
+  const buyButton = document.querySelector<HTMLButtonElement>("#game-buy");
+  if (buyButton !== null) {
+    buyButton.dataset.gameId = String(game.id);
+    buyButton.textContent = state.inCart ? "В корзине ✓" : "Купить";
+    buyButton.disabled = state.inCart;
+  }
+
+  const wishButton = document.querySelector<HTMLButtonElement>("#game-wish");
+  if (wishButton !== null) {
+    wishButton.dataset.gameId = String(game.id);
+    wishButton.disabled = false;
+    wishButton.setAttribute("aria-pressed", String(state.wished));
+    wishButton.setAttribute("aria-label", `В желаемое: ${game.title}`);
+    wishButton.textContent = state.wished ? "♥" : "♡";
+  }
+}
+```
+
+**Что возвращает поиск.** Тип `Game | undefined` подсказывает, что делать дальше. Перед вызовом `renderGamePage` нужно отделить случай, когда поиск ничего не дал. Этим займётся `main.ts`.
+
+**Как читается первый вызов `setText`.** Для `game.html?id=3` в параметр `selector` попадёт `"#game-title"`, в параметр `text` — `"Neon Circuit"`. Функция найдёт `<h1>` и заменит «Загрузка…» названием игры.
+
+Похожим образом `createListItems` используется дважды. У тегов и особенностей разные данные, но одинаковый способ получить список `<li>`.
+
+**`renderGamePage`** заполняет шаблон:
+
+- `document.title = …` меняет заголовок вкладки браузера.
+- Обложка и скриншоты собираются из `slug`: `img/neon-circuit.png`, `img/screens/neon-circuit-1.png`.
+- `replaceChildren` заменяет содержимое контейнеров: слайдера, тегов, особенностей, цены.
+- Если `game.features === undefined`, раздел «Особенности» прячется через `hidden`.
+- Пока игра не найдена, обе кнопки заблокированы атрибутом `disabled`. После назначения `data-game-id` включи сердечко. Возможность покупки зависит от `state.inCart`. Общий обработчик из №09 получит номер игры только после отрисовки.
 
 ## Шаг 8. Главный модуль решает, что показать
 
@@ -378,7 +441,7 @@ export function createSlider(slides: Slide[]): HTMLElement {
 import { findGameFromUrl, renderGamePage } from "./game-page.js";
 ```
 
-И перед блоком «Кнопки карточек» добавь:
+Найди в `src/main.ts` комментарий «Кнопки карточек». Вставь новый блок **перед ним**, после объявления `cart` и `wishlist`, вне `renderCatalog`. Сохрани общий обработчик кликов из №09. Он уже умеет работать с кнопками по их классу и атрибуту `data-game-id`.
 
 ```ts
 // ===== Страница игры =====
@@ -399,11 +462,13 @@ if (gamePage !== null) {
 }
 ```
 
-Код выполнится, только если на странице есть `#game-page`, то есть только на `game.html`. Если игра не найдена — прячем шаблон, показываем «Игра не найдена» и меняем заголовок вкладки. Если найдена — заполняем шаблон, передав текущее состояние корзины и желаемого.
+Один `main.ts` подключён на нескольких страницах. На витрине `#game-page` отсутствует, поэтому весь блок пропускается. На странице игры он выбирает один из двух вариантов. Если `find` вернул `undefined`, прячем статью и открываем сообщение об ошибке. В ветке `else` TypeScript уже знает, что в `game` лежит объект `Game`.
+
+> ✅ **Контрольная точка 3.** Дождись сборки. Открой `game.html?id=3` и нажми ‹ на первом кадре. Сравни номер с прогнозом из шага 6. Затем замени в адресе `3` на `99` и нажми Enter. Вместо статьи должна появиться ссылка «Вернуться в каталог». Перейди по ней и убедись, что поиск работает. Внешний вид слайдера доработаем дальше.
 
 ## Шаг 9. Оформление
 
-В `styles.css` замени весь раздел «Страница игры» на:
+В `css/styles.css` замени весь раздел «Страница игры» на:
 
 ```css
 /* ===== 9. Страница игры ===== */
@@ -545,10 +610,10 @@ if (gamePage !== null) {
 
 > ✅ **Проверь себя:**
 > - На витрине нажми на Cloud Bakery — открылась её страница: скриншоты пекарни, «Симуляторы», цена 349 ₽ с бейджем −50%, вкладка называется «Cloud Bakery — PixelPort».
-> - Листай скриншоты кнопками и стрелками: после второго идёт первый.
-> - У Iron Harbor нет блока «Особенности», у Neon Circuit — есть.
+> - На первом кадре нажми ‹, затем ›. Теперь клавишей Tab переведи фокус на слайдер и повтори опыт стрелками ← и →. Счётчик должен пройти путь «1 / 2», «2 / 2», «1 / 2».
+> - У Neon Circuit есть «Особенности». Открой игру без `features` из шага 4 и убедись, что скрыт весь раздел вместе с заголовком.
 > - Открой вручную `game.html?id=99`, `game.html?id=abc` и `game.html` — «Игра не найдена».
-> - «Купить» и ♡ работают, счётчик корзины растёт.
+> - Нажми «Купить» один раз. Счётчик увеличился на 1, кнопка заблокирована. Два нажатия на ♡ ставят и снимают отметку. Пока при переходе между страницами множества из №09 создаются заново.
 
 ![Состояние «Игра не найдена»](/materials/mediahub/assets/screenshots/lab10-notfound.webp)
 
@@ -709,7 +774,7 @@ src/game-page.ts(52,77): error TS2345: Argument of type 'string[] | undefined' i
 to parameter of type 'string[]'.
 ```
 
-Компилятор помнит про `?` в модели: у Iron Harbor особенностей нет, и в JavaScript страница упала бы на этой строке. Верни проверку.
+Компилятор помнит про `?` в модели. Если открыть игру без `features`, в `createListItems` попадёт `undefined`, и вызвать у него `map` не получится. Верни проверку.
 
 **Опыт 2. Забыли про «не найдено».** В `main.ts` прямо после `const game = findGameFromUrl(games);` добавь `renderGamePage(game, { inCart: false, wished: false });`:
 
@@ -755,16 +820,27 @@ the types 'number' and 'string | null' have no overlap.
 6. Почему кнопки «Купить» и ♡ на странице игры работают, хотя мы не писали для них новых обработчиков?
 7. Почему одна `game.html` может показывать 12 разных игр?
 
+## Если не получилось
+
+- **На всех ссылках один номер.** В `createGameCard` посмотри на `link.href`. Номер берётся из `game.id` каждой игры. После изменения сортировки адрес той же игры должен остаться прежним.
+- **Осталась надпись «Загрузка…».** Открой консоль браузера. Если не найден модуль, проверь имена `game-page.js` и `slider.js` в импортах. Если ошибок нет, сравни `id="game-page"` в шаблоне с селектором в `main.ts`.
+- **У всех игр «Игра не найдена».** На странице Neon Circuit выведи в консоли `window.location.search`. Если там `"?id=3"`, проверь преобразование параметра в число перед сравнением.
+- **Счётчик слайдера меняется, а картинка не загружается.** Открой вкладку Network в DevTools, обнови страницу и сравни путь запроса с именем файла в `img/screens/`. На GitHub Pages важен регистр букв.
+- **Кнопки листают кадры, стрелки клавиатуры не работают.** Переведи фокус на слайдер клавишей Tab и проверь строку `slider.tabIndex = 0`.
+
 ## Сдача
+
+Покажи, как одна и та же страница открывает две разные игры и обрабатывает неизвестный номер. Объясни, почему сортировка не меняет ссылку на игру. Останови `watch` сочетанием Ctrl+C. Если сборка завершится с ошибкой, исправь её до коммита.
 
 ```bash
 npm run build
-git add .
+git add src js game.html cart.html library.html css/styles.css img/screens
+git status
 git commit -m "Add game page by id with screenshot slider"
 git push
 ```
 
-Не забудь папку `img/screens/` — без неё на `github.io` слайдер будет пустым. Проверь там же: открой ссылку на любую игру с телефона, полистай скриншоты пальцем по кнопкам.
+Открой на `github.io` прямую ссылку на игру с телефона и полистай скриншоты кнопками. Затем вернись в каталог. В №11 займёмся корзиной и разберём, как сохранить выбранные игры при переходе между страницами.
 
 ## Шпаргалка
 
